@@ -76,7 +76,7 @@ const LUCKN={ci:['火候正好','釉色更润','窑变！','天成之品'],tong:
 const fmtDur=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),h=(s/3600)|0,m=((s%3600)/60)|0,x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 const durTxt=ms=>ms>=3600e3?Math.round(ms/3600e3)+' 小时':Math.max(1,Math.round(ms/60e3))+' 分钟';
 const rushCost=i=>Math.max(20,nice(i.v*.1));
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms||12)}catch(e){}};
+const buzz=ms=>vib(Array.isArray(ms)?'heavy':'light');  // 用平台 vibrateShort，不用 navigator.vibrate
 const msToMidnight=()=>{const d=bjNow();return 86400e3-((d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds())*1000+d.getUTCMilliseconds())};
 const kilnReady=()=>SH().coll.filter(i=>i.kz&&i.kz<=Date.now()).length;
 // 生成一件
