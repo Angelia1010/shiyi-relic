@@ -1,240 +1,3 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>拾遗 · 文物修复室</title>
-<style>
-:root{--paper:#efe6d3;--ink:#2b2824;--cobalt:#1d3a8a;--zhu:#b5342a;--gold:#c9a24a;--muted:#8a7d68;--line:#cdbf9f;
---brush:"STKaiti","KaiTi","Kaiti SC","楷体","BiauKai",serif;--song:"Songti SC","STSong","SimSun","Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC",serif}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{min-height:100%;background:var(--paper);color:var(--ink);font-family:var(--song);overflow-x:hidden}
-body{background-size:256px 256px}
-#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
-.screen{min-height:100vh;padding:0 16px 28px;position:relative}
-.hidden{display:none!important}
-button{font-family:inherit;color:inherit}
-/* 标题 */
-#sTitle{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
-#titleDeco1,#titleDeco2{position:absolute;left:0;width:100%;pointer-events:none;opacity:.9}
-#titleDeco1{top:0}#titleDeco2{bottom:0;transform:scaleY(-1)}
-.vtitle{writing-mode:vertical-rl;font-family:var(--brush);font-size:104px;letter-spacing:18px;line-height:1;color:var(--ink);text-shadow:0 0 1px rgba(0,0,0,.3);margin-top:30px;position:relative}
-.vtitle::after{content:"";position:absolute;inset:-10px;background:radial-gradient(closest-side,rgba(239,230,211,0),rgba(239,230,211,0))}
-.tseal{margin:14px 0 6px}
-.poem{font-size:14px;color:var(--muted);letter-spacing:6px;margin:6px 0 34px}
-.nameRow{display:flex;align-items:center;font-size:14px;color:var(--muted);margin-bottom:22px}
-.nameRow input{font-family:var(--brush);font-size:20px;width:120px;text-align:center;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:4px;outline:none;user-select:text;-webkit-user-select:text}
-.enter{background:none;border:0;font-family:var(--brush);font-size:28px;letter-spacing:14px;padding:8px 10px 8px 24px;position:relative;cursor:pointer}
-.enter::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:7px;background:radial-gradient(ellipse at center,rgba(43,40,36,.75),rgba(43,40,36,0) 70%);border-radius:50%}
-.tfoot{position:absolute;bottom:14px;font-size:11px;color:#a3957b;letter-spacing:2px}
-/* 多宝阁 */
-.hd{display:flex;align-items:center;justify-content:space-between;padding:16px 0 8px}
-.hd .t{font-family:var(--brush);font-size:30px;letter-spacing:6px}
-.hd .s{font-size:12px;color:var(--muted);letter-spacing:2px}
-.ib{background:none;border:1px solid var(--line);border-radius:50%;width:34px;height:34px;font-size:14px;color:var(--muted)}
-.shelf{background:linear-gradient(135deg,#5b3a28,#3d261a);padding:10px;border-radius:6px;box-shadow:0 10px 30px rgba(60,40,20,.35),inset 0 0 0 2px #6e4a33;display:grid;grid-template-columns:1fr 1.25fr;grid-template-rows:1fr 1fr;grid-gap:10px;height:360px}
-.niche{position:relative;background:radial-gradient(120% 90% at 50% 20%,#efe3c8 0%,#d9c7a3 70%,#c4ad84 100%);border-radius:3px;box-shadow:inset 0 6px 14px rgba(60,35,15,.45),inset 0 -2px 0 rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:6px;cursor:pointer;overflow:hidden}
-.niche.tall{grid-row:1/3}
-.niche canvas{flex:1;width:100%;min-height:0}
-.niche .nm{font-size:12px;letter-spacing:1px;color:#4a3626;margin-top:2px}
-.niche .st{position:absolute;top:8px;right:8px;font-size:11px;padding:2px 6px;border:1px solid var(--zhu);color:var(--zhu);border-radius:2px;background:rgba(255,250,240,.6);font-family:var(--brush)}
-.niche.lock{cursor:default}.niche.lock .st{border-color:#8a7d68;color:#8a7d68}
-.niche .mini{position:absolute;bottom:26px;right:8px;width:30px;height:30px}
-.shelfNote{text-align:center;font-size:12px;color:var(--muted);margin-top:14px;letter-spacing:2px;line-height:1.8}
-/* 委托函 */
-.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(30,24,18,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px)}
-.letter{width:100%;max-width:420px;background-color:#f6efdf;border-radius:4px;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;
-  background-image:repeating-linear-gradient(transparent 0 31px,rgba(181,52,42,.22) 31px 32px);background-position:0 70px;animation:rise .35s ease-out}
-@keyframes rise{from{transform:translateY(20px);opacity:0}}
-.letter h3{font-family:var(--brush);font-size:26px;letter-spacing:4px;text-align:center;font-weight:normal;margin-bottom:6px}
-.letter .from{text-align:center;font-size:12px;color:var(--muted);margin-bottom:12px}
-.letter .body{font-size:15px;line-height:32px;text-indent:2em;min-height:96px}
-.letter .item{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.8}
-.letter .item b{color:var(--ink);font-weight:normal;font-family:var(--brush);font-size:17px}
-.btns{display:flex;margin-top:16px}.btns>*+*{margin-left:12px}.nameRow input{margin-left:10px}
-.bt{flex:1;padding:11px 8px;border-radius:3px;font-size:15px;letter-spacing:3px;border:1px solid var(--ink);background:transparent;font-family:var(--brush);cursor:pointer}
-.bt.pri{background:var(--ink);color:#f3ead8}
-.bt.zhu{background:var(--zhu);border-color:var(--zhu);color:#fff6ec}
-.bt:disabled{opacity:.35}
-.bt:active{transform:translateY(1px)}
-/* 工作台 */
-.gtop{display:flex;align-items:center;padding:12px 0 6px}
-.gtop .back{background:none;border:0;font-size:14px;color:var(--muted);letter-spacing:1px}
-.gtop .gname{flex:1;text-align:center;font-family:var(--brush);font-size:19px;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.steps{display:flex;justify-content:center;align-items:center;margin:4px 0 6px}
-.steps i{font-style:normal;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--brush);font-size:14px;color:#a3957b;transition:.3s}
-.steps i.done{color:var(--ink);border-color:var(--ink)}
-.steps i.cur{background:var(--zhu);border-color:var(--zhu);color:#fff;transform:scale(1.15)}
-.steps b{margin:0 4px;width:10px;height:1px;background:var(--line)}
-.ginst{text-align:center;font-size:13px;color:#5a4f40;min-height:20px;margin-bottom:8px;letter-spacing:1px;line-height:1.6}
-.bench{border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(40,30,20,.3),inset 0 0 0 1px rgba(0,0,0,.2);position:relative;touch-action:none}
-.bench canvas{display:block;width:100%;touch-action:none}
-.loading{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;color:#cfd8d4;font-family:var(--brush);font-size:20px;letter-spacing:6px;background:#2f3c3c}
-.gpanel{margin-top:12px;min-height:120px}
-.prog{height:6px;background:rgba(43,40,36,.12);border-radius:3px;overflow:hidden;margin:6px 0 4px}
-.prog div{height:100%;background:linear-gradient(90deg,#3a5a7a,#1d3a8a);width:0;transition:width .2s}
-.plabel{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.choose{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px}
-.opt{border:1px solid var(--line);border-radius:4px;padding:12px 10px;text-align:center;background:rgba(255,252,244,.6);cursor:pointer;transition:.2s}
-.opt:active{transform:scale(.98)}
-.opt .ic{height:54px;display:flex;align-items:center;justify-content:center}
-.opt h4{font-family:var(--brush);font-size:21px;font-weight:normal;letter-spacing:3px;margin:4px 0}
-.opt p{font-size:12px;color:var(--muted);line-height:1.6}
-.mixer .row{display:flex;align-items:center;margin:6px 0;font-size:13px}
-.mixer .row span{margin-right:10px;width:54px;font-family:var(--brush);font-size:15px}
-.mixer input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none}
-.mixer input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#f6efdf;border:2px solid var(--ink);box-shadow:0 2px 4px rgba(0,0,0,.25)}
-.sw{display:flex;align-items:center;justify-content:center;margin:4px 0 8px;font-size:12px;color:var(--muted)}
-.sw div{text-align:center;margin:0 9px}
-.sw i{display:block;width:48px;height:48px;border-radius:50%;margin:0 auto 4px;box-shadow:inset 0 -6px 10px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.15);border:1px solid rgba(0,0,0,.08)}
-.hint{text-align:center;font-size:13px;color:#5a4f40;min-height:20px;margin-bottom:6px}
-.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(43,40,36,.88);color:#f3ead8;padding:12px 20px;border-radius:4px;z-index:90;font-size:14px;letter-spacing:1px;text-align:center;pointer-events:none;animation:fadeio 1.8s forwards;max-width:80%;line-height:1.6}
-@keyframes fadeio{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
-/* 完成 */
-#sFinish{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow-y:auto;background-size:256px 256px}
-.fin{max-width:480px;margin:0 auto;padding:22px 16px 30px}
-.fttl{font-family:var(--brush);font-size:40px;letter-spacing:12px;text-align:center;margin:4px 0 2px}
-.fsub{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px;margin-bottom:12px}
-.cmp{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(40,30,20,.3);touch-action:none}
-.cmp canvas{display:block;width:100%;touch-action:none}
-.cmp .lb{position:absolute;top:10px;font-size:12px;color:#e9efe9;letter-spacing:2px;background:rgba(0,0,0,.25);padding:2px 8px;border-radius:2px}
-.frow{display:flex;align-items:center;margin:16px 4px 6px}
-#fSeal{width:92px;height:92px;flex:none;animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:.9s}
-@keyframes stamp{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-6deg);opacity:1}}
-.scores{margin-left:14px;flex:1;font-size:14px;line-height:1.9}
-.scores b{font-family:var(--brush);font-size:20px;font-weight:normal}
-.reply{margin:12px 0;padding:14px 16px;background:rgba(255,252,244,.65);border-left:3px solid var(--zhu);font-size:14px;line-height:1.9}
-.reply small{display:block;text-align:right;color:var(--muted);font-size:12px}
-.note{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:4px;font-size:13px;line-height:1.85;color:#4a4034}
-.note b{font-family:var(--brush);font-size:16px;font-weight:normal;color:var(--cobalt);display:block;margin-bottom:2px;letter-spacing:2px}
-#reportImg{width:100%;display:block;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-/* 水墨转场 */
-#ink{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;pointer-events:none;background:radial-gradient(circle at 50% 50%,#1e1c1a 0%,#2b2824 60%,#3a352e 100%);clip-path:circle(0% at 50% 50%);transition:clip-path .45s cubic-bezier(.6,0,.4,1)}
-#ink.on{clip-path:circle(150% at 50% 50%)}
-
-.daily{display:flex;background:linear-gradient(135deg,#f8f1e1,#efe3c9);border:1px solid #d8c7a3;border-radius:6px;padding:12px;box-shadow:0 6px 18px rgba(80,55,25,.15);margin-bottom:12px;position:relative}
-.daily canvas{width:112px;height:128px;flex:none;margin-right:12px}
-.daily .dInfo{flex:1;min-width:0;display:flex;flex-direction:column}
-.dTag{font-size:12px;color:var(--zhu);letter-spacing:2px;font-family:var(--brush)}
-.dName{font-family:var(--brush);font-size:20px;margin:4px 0 2px;line-height:1.25}
-.dMeta{font-size:12px;color:var(--muted);line-height:1.7;flex:1}
-.dMeta b{color:var(--ink);font-weight:normal}
-.daily .bt{flex:none;padding:9px 6px;margin-top:6px;font-size:15px}
-.dStreak{position:absolute;bottom:12px;left:12px;width:112px;text-align:center;font-size:12px;color:var(--zhu);font-family:var(--brush);letter-spacing:1px}
-.tools{display:flex;justify-content:space-between;margin:0 0 14px}
-.tools button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);letter-spacing:1px;cursor:pointer}
-.tools button i{font-style:normal;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--zhu);color:var(--zhu);font-family:var(--brush);font-size:20px;display:flex;align-items:center;justify-content:center;margin-bottom:4px;background:rgba(255,250,240,.5)}
-.secttl2{font-family:var(--brush);font-size:18px;letter-spacing:4px;margin:2px 0 8px}
-.sheet{width:100%;max-width:440px;background-color:#f6efdf;border-radius:6px;padding:18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35);max-height:88vh;overflow-y:auto;animation:rise .3s ease-out}
-.sheet h3{font-family:var(--brush);font-size:24px;letter-spacing:4px;text-align:center;font-weight:normal;margin-bottom:10px}
-.tabs{display:flex;justify-content:center;margin-bottom:10px}
-.tabs button{border:1px solid var(--line);background:transparent;padding:5px 14px;font-size:13px;margin:0 4px;border-radius:14px;color:var(--muted)}
-.tabs button.on{background:var(--ink);color:#f3ead8;border-color:var(--ink)}
-.rk-row{display:flex;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(205,191,159,.6);font-size:14px}
-.rk-row i{font-style:normal;width:32px;color:var(--muted);font-family:var(--brush);font-size:16px}
-.rk-row.top i{color:var(--zhu);font-size:18px}
-.rk-row span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rk-row b{font-family:var(--brush);font-size:18px;font-weight:normal;margin:0 10px}
-.rk-row em{font-style:normal;font-size:11px;color:var(--muted);width:62px;text-align:right}
-.rk-empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
-.rk-me{text-align:center;font-size:13px;color:var(--zhu);margin:10px 0 4px;min-height:18px}
-.vgrid{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:8px}
-.vt{background:radial-gradient(120% 90% at 50% 20%,#efe3c8 0%,#d9c7a3 80%);border-radius:3px;padding:6px 4px;text-align:center;box-shadow:inset 0 4px 10px rgba(60,35,15,.3)}
-.vt canvas{width:100%;height:90px;display:block}
-.vn{font-size:11px;line-height:1.3;margin-top:2px;color:#4a3626;height:28px;overflow:hidden}
-.vd{font-size:10px;color:#8a7d68}
-.vstat{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.8}
-.vstat b{color:var(--ink);font-weight:normal;font-family:var(--brush);font-size:16px}
-.chips2{display:flex;flex-wrap:wrap;justify-content:center;margin:4px 0 12px}
-.chip{border:1px solid var(--line);background:transparent;padding:6px 12px;font-size:13px;margin:3px;border-radius:14px;color:#5a4f40;font-family:inherit}
-.chip.on{background:var(--zhu);border-color:var(--zhu);color:#fff6ec}
-.lbl2{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px}
-.bkcv{border-radius:6px;overflow:hidden;margin:6px 0 8px}
-.bkcv canvas{display:block;width:100%}
-.code{text-align:center;font-family:var(--brush);font-size:26px;letter-spacing:3px;color:var(--zhu);margin:4px 0}
-.codeIn{width:100%;font-size:22px;text-align:center;padding:10px;border:1px solid var(--line);border-radius:4px;background:#fffaf0;letter-spacing:3px;font-family:inherit;color:var(--ink);user-select:text;-webkit-user-select:text}
-.fbar{display:flex;margin:14px 0 4px}
-.fbar button{flex:1;margin:0 4px;border:1px solid var(--zhu);color:var(--zhu);background:rgba(255,250,240,.6);border-radius:3px;padding:10px 2px;font-family:var(--brush);font-size:15px;letter-spacing:1px}
-.fbar button.main{background:var(--zhu);color:#fff6ec}
-.fbanner{text-align:center;margin:10px 0 0;padding:8px;border:1px dashed var(--zhu);color:var(--zhu);font-family:var(--brush);font-size:16px;border-radius:4px}
-.flink{text-align:center;font-size:12px;color:var(--muted);margin-top:10px;text-decoration:underline;background:none;border:0;width:100%}
-.share-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline}
-</style>
-</head>
-<body>
-<div id="app">
-  <section id="sTitle" class="screen">
-    <canvas id="titleDeco1"></canvas><canvas id="titleDeco2"></canvas>
-    <div class="vtitle">拾遗</div>
-    <canvas class="tseal" id="tSeal" width="120" height="120" style="width:60px;height:60px"></canvas>
-    <div class="poem">碎瓷有声 · 旧物重光</div>
-    <div class="nameRow">落款 <input id="inName" maxlength="3" placeholder="你的名号"></div>
-    <button class="enter" id="btnEnter">入 阁</button>
-    <div class="tfoot">青花瓷修复 · 第一卷</div>
-  </section>
-
-  <section id="sShelf" class="screen hidden">
-    <div class="hd"><div><div class="t">多宝阁</div><div class="s" id="shelfSub">今日有委托上门</div></div><button class="ib" id="btnMute1">♪</button></div>
-    <div class="daily" id="daily"><canvas id="dThumb"></canvas><div class="dInfo"><div class="dTag">今日一件 · <span id="dDate"></span></div><div class="dName" id="dName"></div><div class="dMeta" id="dMeta"></div><button class="bt zhu" id="dGo">开始修复</button></div><span class="dStreak" id="dStreak"></span></div>
-    <div class="tools"><button id="tRank"><i>榜</i>排行</button><button id="tVault"><i>藏</i>珍宝阁</button><button id="tBreak"><i>摔</i>出题</button><button id="tCode"><i>码</i>挑战码</button></div>
-    <div class="secttl2">委托</div>
-    <div class="shelf" id="shelf"></div>
-    <div class="shelfNote" id="shelfNote"></div>
-    <button class="share-link" id="tShare">把「拾遗」分享给好友</button>
-  </section>
-
-  <section id="sGame" class="screen hidden">
-    <div class="gtop"><button class="back" id="gBack">‹ 多宝阁</button><div class="gname" id="gName"></div><button class="ib" id="btnMute2">♪</button></div>
-    <div class="steps" id="steps"></div>
-    <div class="ginst" id="gInst"></div>
-    <div class="bench"><canvas id="gc"></canvas><div class="loading" id="loading">备料中…</div></div>
-    <div class="gpanel" id="gPanel"></div>
-  </section>
-</div>
-
-<div class="modal hidden" id="mLetter"><div class="letter">
-  <h3 id="lTitle">委托函</h3><div class="from" id="lFrom"></div>
-  <div class="body" id="lBody"></div>
-  <div class="item" id="lItem"></div>
-  <div class="btns"><button class="bt" data-close>改日再说</button><button class="bt pri" id="lAccept">接下委托</button></div>
-</div></div>
-
-<div id="sFinish" class="hidden"><div class="fin">
-  <div class="fttl">修复完成</div><div class="fsub" id="fSub"></div>
-  <div class="cmp"><canvas id="cmpC"></canvas><span class="lb" style="left:10px">修复前</span><span class="lb" style="right:10px">修复后</span></div>
-  <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:1px">← 左右拖动对比 →</div>
-  <div class="fbanner hidden" id="fBanner"></div>
-  <div class="frow"><canvas id="fSeal" width="184" height="184"></canvas><div class="scores" id="fScores"></div></div>
-  <div class="fbar"><button class="main" id="fNote2">发笔记晒一晒</button><button id="fChallenge">评论区下战书</button><button id="fAlbum">存到相册</button></div>
-  <div class="reply" id="fReply"></div>
-  <div class="note"><b>拾遗小记</b><span id="fNote"></span></div>
-  <div class="btns"><button class="bt" id="fReport">看修复报告</button><button class="bt pri" id="fBack">回多宝阁</button></div>
-  <button class="flink" id="fFollow">关注作者，看下一卷什么时候上新</button>
-</div></div>
-
-<div class="modal hidden" id="mReport" style="z-index:75"><div style="width:100%;max-width:420px">
-  <img id="reportImg" alt="修复报告">
-  <div style="text-align:center;color:#efe6d3;font-size:12px;margin:10px 0;letter-spacing:1px">截图或长按图片保存</div>
-  <button class="bt" style="width:100%;color:#efe6d3;border-color:#efe6d3" data-close>关闭</button>
-</div></div>
-
-
-<div class="modal hidden" id="mRank"><div class="sheet"><h3>排行榜 · 今日一件</h3>
-  <div class="tabs"><button data-period="day">今日</button><button data-period="week">本周</button><button data-period="all">总榜</button></div>
-  <div class="rk-me" id="rankMe"></div><div id="rankList"></div>
-  <div class="btns"><button class="bt" data-close>关闭</button></div></div></div>
-<div class="modal hidden" id="mVault"><div class="sheet"><h3>珍宝阁</h3><div class="vstat" id="vaultStat"></div><div class="vgrid" id="vaultGrid"></div>
-  <div class="btns"><button class="bt" data-close>关闭</button></div></div></div>
-<div class="modal hidden" id="mBreak"><div class="sheet"><h3>摔一件，出题</h3>
-  <div id="bkPick"><div class="lbl2">器型</div><div class="chips2" id="bkShapes"></div><div class="lbl2">难度</div><div class="chips2" id="bkDiff"></div><div class="lbl2">釉彩</div><div class="chips2" id="bkInk"></div>
-    <div class="btns"><button class="bt" data-close>算了</button><button class="bt zhu" id="bkGo">摔！</button></div></div>
-  <div id="bkStage" class="hidden"><div class="bkcv"><canvas id="bkCanvas"></canvas></div><div class="lbl2" id="bkName"></div><div class="code" id="bkCode"></div><div class="lbl2">别人输入这个挑战码，就能修同一堆碎片</div>
-    <div class="btns"><button class="bt zhu" id="bkComment">发到评论区，看谁修得好</button></div><div class="btns"><button class="bt" id="bkAgain">再摔一件</button><button class="bt pri" id="bkSelf">我先修一遍</button></div></div></div></div>
-<div class="modal hidden" id="mCode"><div class="sheet"><h3>输入挑战码</h3><input class="codeIn" id="tCodeIn" maxlength="12" placeholder="SY-XXXXX" autocomplete="off">
-  <div class="btns"><button class="bt" data-close>取消</button><button class="bt pri" id="tCodeGo">开修</button></div></div></div>
-<div id="ink"></div>
-
-<script>
 (function(){
 "use strict";
 // ================= 工具 =================
@@ -344,24 +107,25 @@ function resample(pts,d){const o=[pts[0]];let acc=0;for(let i=1;i<pts.length;i++
 function ink(g,pts,w,a=.92,rec=true){
   if(pts.length<2)return;g.save();g.lineCap='round';g.lineJoin='round';
   const path=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1])};
-  path();g.strokeStyle=rgba(COB,a*.28);g.lineWidth=w*2.4;g.shadowColor=rgba(COB,.45);g.shadowBlur=w*1.6;g.stroke();g.shadowBlur=0;
+  a*=INK.a;if(INK.glow){path();g.strokeStyle=rgba(COB,a*.28*INK.glow);g.lineWidth=w*2.4;g.shadowColor=rgba(COB,.45*INK.glow);g.shadowBlur=w*1.6;g.stroke();g.shadowBlur=0}
+  if(INK.emb){g.save();g.translate(-w*.4,-w*.4);path();g.strokeStyle=rgba(INK.emb,a*.45);g.lineWidth=w;g.stroke();g.restore()}
   path();g.strokeStyle=rgba(COB,a);g.lineWidth=w;g.stroke();
   // 铁锈斑
-  const rp=resample(pts,Math.max(4,w*5));for(const p of rp){if(R()<.22){g.fillStyle=rgba(COBD,.35+R()*.35);g.beginPath();g.arc(p[0]+(R()-.5)*w*.4,p[1]+(R()-.5)*w*.4,w*(.35+R()*.4),0,7);g.fill()}}
+  const rp=INK.rust?resample(pts,Math.max(4,w*5)):[];for(const p of rp){if(R()<.22){g.fillStyle=rgba(COBD,.35+R()*.35);g.beginPath();g.arc(p[0]+(R()-.5)*w*.4,p[1]+(R()-.5)*w*.4,w*(.35+R()*.4),0,7);g.fill()}}
   g.restore();if(rec&&REC)REC.push(resample(pts,2*DPR));
 }
-function wash(g,pts,a){g.save();g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts)g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=rgba(COB,a);g.shadowColor=rgba(COB,.35);g.shadowBlur=3*DPR;g.fill();g.restore()}
+function wash(g,pts,a,role){const C=(PAL&&PAL[role||'f'])||COB;if(PAL)a=Math.min(.95,a*1.6);g.save();g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts)g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=rgba(C,a);g.shadowColor=rgba(C,.35);g.shadowBlur=3*DPR;g.fill();g.restore()}
 function bez(p0,p1,p2,p3,n=16){const o=[];for(let i=0;i<=n;i++){const t=i/n,m=1-t;o.push([m*m*m*p0[0]+3*m*m*t*p1[0]+3*m*t*t*p2[0]+t*t*t*p3[0],m*m*m*p0[1]+3*m*m*t*p1[1]+3*m*t*t*p2[1]+t*t*t*p3[1]])}return o}
 function petal(len,wid){const L=[],Rr=[];for(let i=0;i<=18;i++){const t=i/18;const b=wid*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.04)),.8)*(1-.3*t);L.push([t*len,b]);Rr.push([t*len,-b])}return L.concat(Rr.reverse())}
 function xf(pts,x,y,an){const c=Math.cos(an),s=Math.sin(an);return pts.map(p=>[x+p[0]*c-p[1]*s,y+p[0]*s+p[1]*c])}
 const MP=(P,pts)=>pts.map(p=>P(p[0],p[1]));
 
 function lotus(g,P,u,w,s,dir,lw){
-  [[-1.2,.6,.24],[1.2,.6,.24],[-.6,.84,.3],[.6,.84,.3],[0,1,.34]].forEach(([o,lf,wf],i)=>{const pts=MP(P,xf(petal(s*lf,s*wf),u,w,dir+o));wash(g,pts,i===4?.6:.45);ink(g,pts.concat([pts[0]]),lw)});
+  [[-1.2,.6,.24],[1.2,.6,.24],[-.6,.84,.3],[.6,.84,.3],[0,1,.34]].forEach(([o,lf,wf],i)=>{const pts=MP(P,xf(petal(s*lf,s*wf),u,w,dir+o));wash(g,pts,i===4?.6:.45,'f');ink(g,pts.concat([pts[0]]),lw)});
   const v=MP(P,xf([[s*.15,0],[s*.75,0]],u,w,dir));ink(g,v,lw*.7);
   const cal=[];for(let i=0;i<=10;i++){const a=dir+Math.PI+(-1+i/5)*.9;cal.push([u+Math.cos(a)*s*.2,w+Math.sin(a)*s*.2])}ink(g,MP(P,cal),lw);
 }
-function leaf(g,P,u,w,len,an,lw){const pts=MP(P,xf(petal(len,len*.26),u,w,an));wash(g,pts,.5);ink(g,pts.concat([pts[0]]),lw);ink(g,MP(P,xf([[0,0],[len*.8,0]],u,w,an)),lw*.6)}
+function leaf(g,P,u,w,len,an,lw){const pts=MP(P,xf(petal(len,len*.26),u,w,an));wash(g,pts,.5,'l');ink(g,pts.concat([pts[0]]),lw);ink(g,MP(P,xf([[0,0],[len*.8,0]],u,w,an)),lw*.6)}
 function spiral(g,P,u,w,r,a0,sg,lw){const pts=[];for(let t=0;t<=2.6*Math.PI;t+=.15){const rr=r*(1-t/(2.9*Math.PI));pts.push([u+rr*Math.cos(a0+sg*t),w+rr*Math.sin(a0+sg*t)])}ink(g,MP(P,pts),lw)}
 function bandLine(g,P,L,w,lw){const pts=[];for(let u=0;u<=L+.1;u+=Math.max(2,L/400))pts.push([u,w]);ink(g,MP(P,pts),lw,.9)}
 function huiwen(g,P,L,h){const s=h*.72,n=Math.max(4,Math.floor(L/(s*1.3))),sp=L/n,lw=h*.075;
@@ -370,23 +134,49 @@ function huiwen(g,P,L,h){const s=h*.72,n=Math.max(4,Math.floor(L/(s*1.3))),sp=L/
 function lianban(g,P,L,h,up){const n=Math.max(4,Math.round(L/(h*.78))),pw=L/n,d=up?-1:1,wb=up?h*.97:h*.03,wt=up?h*.07:h*.93,lw=h*.04;
   for(let i=0;i<n;i++){const u0=i*pw;
     const o=bez([u0+pw*.04,wb],[u0,wb+d*h*.55],[u0+pw*.3,wt-d*h*.14],[u0+pw*.5,wt]).concat(bez([u0+pw*.5,wt],[u0+pw*.7,wt-d*h*.14],[u0+pw,wb+d*h*.55],[u0+pw*.96,wb]).slice(1));
-    ink(g,MP(P,o),lw);const cx=u0+pw/2;const inn=o.map(p=>[cx+(p[0]-cx)*.68,wb+(p[1]-wb)*.72]);wash(g,MP(P,inn),.22);ink(g,MP(P,inn),lw*.7);
+    ink(g,MP(P,o),lw);const cx=u0+pw/2;const inn=o.map(p=>[cx+(p[0]-cx)*.68,wb+(p[1]-wb)*.72]);wash(g,MP(P,inn),.22,'b');ink(g,MP(P,inn),lw*.7);
     const dr=MP(P,xf(petal(h*.3,h*.08),cx,wb+d*h*.06,up?-Math.PI/2:Math.PI/2));wash(g,dr,.6)}}
 function haishui(g,P,L,h){const ws=h*.36,lw=h*.03;for(let r=0;r<3;r++){const w=h*(.34+.28*r);for(let u=-(r%2)*ws/2;u<L;u+=ws){const pts=[];for(let f=0;f<=Math.PI;f+=.2)pts.push([u+ws*(1-Math.cos(f))/2,w-ws*.42*Math.sin(f)]);ink(g,MP(P,pts),lw,.8)}}}
-function chanzhi(g,P,L,h){
+function chanzhi0(g,P,L,h){
   const n=Math.max(2,Math.round(L/(h*2.1))),lam=L/n,A=h*.25,mid=h*.5,lw=h*.034;
   const vine=[];for(let u=0;u<=L+.1;u+=Math.max(2,L/360))vine.push([u,mid+A*Math.sin(2*Math.PI*u/lam)]);ink(g,MP(P,vine),lw);
   for(let k=0;k<2*n;k++){const uk=lam/4+k*lam/2,even=k%2===0,vw=mid+(even?A:-A),s=h*.24;
     const bw=even?mid+A*.15:mid-A*.15,dir=even?-Math.PI/2:Math.PI/2;
     ink(g,MP(P,bez([uk-lam*.06,vw-(even?2:-2)],[uk-lam*.02,(vw+bw)/2],[uk+lam*.02,bw+(even?6:-6)],[uk,bw])),lw*.8);
-    lotus(g,P,uk,bw,s,dir,lw*.75);
+    (FLOWERF||lotus)(g,P,uk,bw,s,dir,lw*.75);
     [-1,1].forEach(sd=>{const lu=uk+sd*lam*.17,lv=mid+A*Math.sin(2*Math.PI*lu/lam);leaf(g,P,lu,lv,h*.15,(even?Math.PI/2:-Math.PI/2)-sd*(even?.95:-.95)*-1,lw*.7)});
     const zu=uk+lam/4;spiral(g,P,zu+lam*.04,mid+(even?-1:1)*h*.13,h*.07,0,even?1:-1,lw*.6);
   }}
 
 // ================= 器物定义 =================
 const W0=[250,250,246],CB=[70,110,170],CC=[205,160,95],CG=[80,80,82];
-function glazeOf(b,c,gg){const o=W0.slice();for(let i=0;i<3;i++)o[i]+= (CB[i]-W0[i])*b*.25+(CC[i]-W0[i])*c*.25+(CG[i]-W0[i])*gg*.25;return o}
+// ---- 3.0：材质/色板/外观状态 ----
+var KAI='"STKaiti","KaiTi","Kaiti SC","楷体",serif',SONG='"Songti SC","STSong","SimSun","Noto Serif SC","Noto Serif CJK SC",serif';
+var PALS={
+ w:{s:[250,250,246],p:[[70,110,170],[205,160,95],[80,80,82]],n:['青　料','赭　石','墨　灰'],k:.25},
+ qing:{s:[238,240,228],p:[[70,150,135],[200,180,100],[90,95,100]],n:['翠　青','米　黄','墨　灰'],k:.5},
+ hei:{s:[120,95,70],p:[[18,15,12],[150,75,30],[150,150,160]],n:['乌　金','酱　褐','银　灰'],k:.85},
+ hong:{s:[235,225,215],p:[[165,22,28],[95,30,70],[35,25,25]],n:['铜　红','茄　紫','墨　色'],k:.8},
+ lan:{s:[235,238,245],p:[[25,50,140],[90,40,110],[30,30,40]],n:['钴　蓝','青　紫','墨　色'],k:.8},
+ huang:{s:[245,240,225],p:[[235,185,40],[200,120,40],[90,95,90]],n:['铁　黄','赭　石','墨　灰'],k:.7},
+ lv:{s:[235,240,230],p:[[40,140,110],[60,120,170],[60,60,50]],n:['铜　绿','孔雀蓝','墨　色'],k:.7},
+ tao:{s:[225,195,165],p:[[190,90,50],[120,80,50],[40,35,30]],n:['赭　红','土　褐','墨　色'],k:.6},
+ zisha:{s:[200,160,130],p:[[125,60,45],[175,120,70],[40,30,25]],n:['紫　泥','段　泥','墨　色'],k:.7},
+ tong:{s:[160,150,118],p:[[60,125,95],[150,85,45],[35,38,32]],n:['石　绿','赭　石','墨　色'],k:.8},
+ zhi:{s:[244,238,222],p:[[175,115,60],[215,175,60],[40,38,35]],n:['赭　石','藤　黄','淡　墨'],k:.5},
+ hongzhi:{s:[236,206,190],p:[[195,30,28],[150,22,55],[40,30,30]],n:['朱　砂','胭　脂','墨　色'],k:.85},
+ mo:{s:[225,220,210],p:[[22,22,24],[110,90,70],[120,120,125]],n:['浓　墨','赭　石','淡　墨'],k:1},
+ bi:{s:[220,190,150],p:[[190,95,60],[60,130,120],[60,50,40]],n:['土　红','石　绿','墨　色'],k:.6}
+};
+var MIX=PALS.w,PAL=null,INK={rust:1,glow:1,a:1,emb:null},FLOWERF=null;
+var SURF0={dirt:[[110,86,58],[140,118,84]],film:[120,98,70,.42],edge:[214,212,204],body:[250,249,243]};
+var SURFS={ci:SURF0,
+ tong:{dirt:[[96,118,74],[150,122,82]],film:[108,118,84,.5],edge:[118,102,78],body:[150,128,92]},
+ hua:{dirt:[[128,100,58],[96,76,46]],film:[150,124,78,.3],edge:[236,229,212],body:[242,236,220]},
+ shu:{dirt:[[128,100,58],[96,76,46]],film:[150,124,78,.3],edge:[236,229,212],body:[242,236,220]}};
+var SURF=SURF0;
+
+function glazeOf(b,c,gg){const m=MIX,o=m.s.slice(),v=[b,c,gg];for(let i=0;i<3;i++){for(let j=0;j<3;j++)o[i]+=(m.p[j][i]-m.s[i])*v[j]*m.k;o[i]=clamp(o[i],0,255)}return o}
 const LV=[
  {id:'bowl',name:'青花缠枝莲纹碗',era:'明代风格 · 民窑',type:'side',awF:.82,ahF:.44,HF:1.2,pieces:4,missing:false,rot:0,glaze:[.14,.06,.05],seed:1103,
   prof:[[.5,0],[.497,.04],[.48,.16],[.44,.32],[.38,.48],[.3,.62],[.21,.74],[.16,.8],[.15,.84],[.165,.9],[.172,.97],[.165,1]],
@@ -411,7 +201,7 @@ const LV=[
 ];
 
 // 画器物：返回 {c:art, shade, path, aw, ah, strokes}
-function makeArt(lv,aw){
+function makeArt0(lv,aw){
   const ah=Math.round(aw*lv.ahF/lv.awF);aw=Math.round(aw);
   const art=mk(aw,ah),g=art.getContext('2d'),shade=mk(aw,ah),sg=shade.getContext('2d');
   let poly;
@@ -448,7 +238,7 @@ function catmull(pts,seg){const out=[];for(let i=0;i<pts.length-1;i++){const p0=
   out.push(pts[pts.length-1]);return out}
 function drawBands(g,lv,aw,ah){
   for(const b of lv.bands){
-    if(lv.type==='plate'){const Rr=aw/2,cx=Rr,cy=Rr;
+    if(lv.type==='plate'||lv.type==='lobed'){const Rr=aw/2,cx=Rr,cy=Rr;if(MED[b[0]]){MED[b[0]](g,cx,cy,Rr,b);continue}
       if(b[0]==='med'){const P=(u,w)=>[u,w];const s=Rr*.26,lw=Rr*.012;
         [[-1,.5],[1,.5]].forEach(([sd])=>{ink(g,bez([cx,cy+Rr*.3],[cx+sd*Rr*.05,cy+Rr*.2],[cx+sd*Rr*.2,cy+Rr*.18],[cx+sd*Rr*.26,cy+Rr*.05]),lw);leaf(g,P,cx+sd*Rr*.26,cy+Rr*.05,Rr*.15,-Math.PI/2+sd*.5,lw*.8);
           leaf(g,P,cx+sd*Rr*.06,cy+Rr*.24,Rr*.17,Math.PI/2+sd*1.1,lw*.8);spiral(g,P,cx+sd*Rr*.3,cy+Rr*.22,Rr*.06,0,sd,lw*.7)});
@@ -456,11 +246,11 @@ function drawBands(g,lv,aw,ah){
       const r1=(b[0]==='l'?b[1]:b[1])*Rr,r0=(b[0]==='l'?b[1]:b[2])*Rr,L=2*Math.PI*(r0+r1)/2,h=Math.max(1,r1-r0);
       const P=(u,w)=>{const th=u/L*Math.PI*2-Math.PI/2,rr=r1-w;return[cx+rr*Math.cos(th),cy+rr*Math.sin(th)]};
       if(b[0]==='l'){bandLine(g,P,L,0,Rr*.007);continue}
-      if(b[0]==='hs')haishui(g,P,L,h);if(b[0]==='cz')chanzhi(g,P,L,h);if(b[0]==='lb')lianban(g,P,L,h,!!b[3]);if(b[0]==='hw')huiwen(g,P,L,h);
+      if(b[0]==='hs')haishui(g,P,L,h);if(b[0]==='cz')chanzhi(g,P,L,h,b);if(b[0]==='lb')lianban(g,P,L,h,!!b[3]);if(b[0]==='hw')huiwen(g,P,L,h);if(BAND[b[0]])BAND[b[0]](g,P,L,h,b);
     }else{
       if(b[0]==='l'){const P=(u,w)=>[u,b[1]*ah+w];bandLine(g,P,aw,0,ah*.004+aw*.0025);continue}
       const y0=b[1]*ah,h=(b[2]-b[1])*ah,P=(u,w)=>[u,y0+w];
-      if(b[0]==='hw')huiwen(g,P,aw,h);if(b[0]==='cz')chanzhi(g,P,aw,h);if(b[0]==='lb')lianban(g,P,aw,h,!!b[3]);if(b[0]==='hs')haishui(g,P,aw,h);
+      if(b[0]==='hw')huiwen(g,P,aw,h);if(b[0]==='cz')chanzhi(g,P,aw,h,b);if(b[0]==='lb')lianban(g,P,aw,h,!!b[3]);if(b[0]==='hs')haishui(g,P,aw,h);if(BAND[b[0]])BAND[b[0]](g,P,aw,h,b);
     }
   }
 }
@@ -484,19 +274,19 @@ function fracture(lv,A){
       // 不要贴着器物最外缘太多
       if(sc[k]>bs){bs=sc[k];missing=k}}if(missing<0)missing=0}
   const src=A.c.getContext('2d').getImageData(0,0,aw,ah).data;
-  const shards=[];const body=[250,249,243];
+  const shards=[];const body=SURF.body;
   for(let k=0;k<seeds.length;k++){if(k===missing)continue;let x0=aw,y0=ah,x1=0,y1=0,sx=0,sy=0,c=0;
     for(let y=0;y<ah;y++)for(let x=0;x<aw;x++)if(lab[y*aw+x]===k){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;sx+=x;sy+=y;c++}
     if(!c)continue;const bw=x1-x0+1,bh=y1-y0+1,cv=mk(bw,bh),cx=cv.getContext('2d'),id=cx.createImageData(bw,bh),d=id.data;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*aw+x;if(lab[i]!==k)continue;const o=((y-y0)*bw+(x-x0))*4;let col=[src[i*4],src[i*4+1],src[i*4+2]];
       let e=0;for(const [dx,dy,v] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[2,0,2],[-2,0,2],[0,2,2],[0,-2,2],[3,0,3],[-3,0,3],[0,3,3],[0,-3,3]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=aw||yy>=ah)continue;const l=lab[yy*aw+xx];if(l>=0&&l!==k){if(!e||v<e)e=v}}
-      if(e===1)col=mixc(col,[214,212,204],.6);else if(e===2)col=mixc(col,body,.85);else if(e===3)col=mixc(col,body,.4);
+      if(e===1)col=mixc(col,SURF.edge,.6);else if(e===2)col=mixc(col,body,.85);else if(e===3)col=mixc(col,body,.4);
       d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255}
     cx.putImageData(id,0,0);
     const alpha=new Uint8Array(bw*bh);for(let i=0;i<bw*bh;i++)alpha[i]=d[i*4+3];
     // 泥垢
-    const dirt=mk(bw,bh),dx=dirt.getContext('2d');for(let j=0;j<Math.max(8,bw*bh/(900*DPR*DPR));j++){const px=r()*bw,py=r()*bh,rr=(8+r()*26)*DPR;const gr=dx.createRadialGradient(px,py,0,px,py,rr);const col=r()<.5?[110,86,58]:[140,118,84];gr.addColorStop(0,rgba(col,.75+r()*.2));gr.addColorStop(1,rgba(col,0));dx.fillStyle=gr;dx.fillRect(px-rr,py-rr,rr*2,rr*2)}
-    dx.fillStyle='rgba(120,98,70,.42)';dx.fillRect(0,0,bw,bh);for(let j=0;j<bw*bh/(60*DPR*DPR);j++){dx.fillStyle=`rgba(${70+r()*60|0},${55+r()*40|0},${35+r()*30|0},${r()*.6})`;dx.fillRect(r()*bw,r()*bh,DPR*(1+r()*2),DPR*(1+r()*2))}
+    const dirt=mk(bw,bh),dx=dirt.getContext('2d');for(let j=0;j<Math.max(8,bw*bh/(900*DPR*DPR));j++){const px=r()*bw,py=r()*bh,rr=(8+r()*26)*DPR;const gr=dx.createRadialGradient(px,py,0,px,py,rr);const col=r()<.5?SURF.dirt[0]:SURF.dirt[1];gr.addColorStop(0,rgba(col,.75+r()*.2));gr.addColorStop(1,rgba(col,0));dx.fillStyle=gr;dx.fillRect(px-rr,py-rr,rr*2,rr*2)}
+    dx.fillStyle=rgba(SURF.film,SURF.film[3]);dx.fillRect(0,0,bw,bh);for(let j=0;j<bw*bh/(60*DPR*DPR);j++){dx.fillStyle=`rgba(${70+r()*60|0},${55+r()*40|0},${35+r()*30|0},${r()*.6})`;dx.fillRect(r()*bw,r()*bh,DPR*(1+r()*2),DPR*(1+r()*2))}
     dx.globalCompositeOperation='destination-in';dx.drawImage(cv,0,0);
     const dirt0=mk(bw,bh);dirt0.getContext('2d').drawImage(dirt,0,0);
     let maxd=0;for(let y=0;y<bh;y+=2)for(let x=0;x<bw;x+=2)if(alpha[y*bw+x])maxd=Math.max(maxd,Math.hypot(x+x0-sx/c,y+y0-sy/c));
@@ -529,7 +319,7 @@ titleDeco();titleSeal();(async()=>{await loadSV();document.querySelectorAll('#bt
 $('btnEnter').onclick=()=>{SV.name=$('inName').value.trim();save();ac();phrase([5,6,8,9,10],.22);go($('sTitle'),$('sShelf'),()=>{renderShelf();if(PENDING_CH){const c=PENDING_CH;PENDING_CH=null;setTimeout(()=>openChallenge(c),400)}})};
 
 // ================= 多宝阁 =================
-function renderShelf(){
+function renderShelf0(){
   try{renderDaily()}catch(e){console.log(e)}
   const sh=$('shelf');sh.innerHTML='';const order=[2,0,1];// 梅瓶高格，碗、盘
   order.forEach(li=>{const lv=LV[li],done=SV.done[lv.id],unlocked=li===0||SV.done[LV[li-1].id];
@@ -567,14 +357,14 @@ let S=null,W=0,H=0;
 const STEPN={clean:'清',assemble:'拼',choose:'择',mix:'调',paint:'绘',gild:'金',glue:'粘',finish:'成'};
 let CTX={kind:'story'};
 function startLevel(li,ctx){
-  const lv=typeof li==='number'?LV[li]:li;CTX=ctx||{kind:'story',li};setInk(lv.ink);$('gName').textContent=lv.name;$('loading').classList.remove('hidden');$('gPanel').innerHTML='';$('gInst').textContent='';
+  const lv=typeof li==='number'?LV[li]:li;CTX=ctx||{kind:'story',li};setLook(lv);$('gName').textContent=lv.name;$('loading').classList.remove('hidden');$('gPanel').innerHTML='';$('gInst').textContent='';
   const css=Math.max(280,$('sGame').clientWidth-32);DPR=Math.min(2,window.devicePixelRatio||1);W=Math.round(css*DPR);H=Math.round(W*lv.HF);gc.width=W;gc.height=H;gc.style.height=H/DPR+'px';
   setTimeout(()=>{
-    setInk(lv.ink);const A=makeArt(lv,W*lv.awF);const F=fracture(lv,A);
+    setLook(lv);const A=makeArt(lv,W*lv.awF);const F=fracture(lv,A);
     const ox=(W-A.aw)/2,oy=(H-A.ah)/2;
-    S={li,lv,A,F,ox,oy,step:'clean',flow:['clean','assemble','choose','finish'],mode:null,sel:null,order:[],scores:{},mixv:[0,0,0],mixDone:false,
+    S={li,lv,A,F,ox,oy,step:'clean',flow:lv.noGold?['clean','assemble','finish']:['clean','assemble','choose','finish'],mode:null,sel:null,order:[],scores:{},mixv:[0,0,0],mixDone:false,
       paint:mk(A.aw,A.ah),paintPts:[],gold:mk(A.aw,A.ah),goldPts:[],fx:[],glueT:0,patchColor:null,hint:null};
-    bench();scatter();$('loading').classList.add('hidden');setStep('clean');S.t0=performance.now();loop();
+    maskData=null;bench();scatter();$('loading').classList.add('hidden');setStep('clean');S.t0=performance.now();loop();
   },60);
 }
 let benchC=null;
@@ -598,8 +388,8 @@ function setStep(st){
   S.step=st;S.sel=null;
   const flow=S.flow,si=flow.indexOf(st);
   $('steps').innerHTML=flow.map((f,i)=>`<i class="${i<si?'done':i===si?'cur':''}">${STEPN[f]}</i>`).join('<b></b>');
-  const inst={clean:'用指尖轻刷碎片，拂去上面的泥垢。',assemble:S.lv.rot?'把碎片拖回原位，靠近时会自动吸附。点选碎片后拖动 ↻ 旋转，也可以双指旋转。':'把碎片拖回原位，靠近时会自动吸附。',
-    choose:'碎片都已归位。用哪种方式修它？',mix:'调配补料，让补上的这块和周围的釉色一致。',paint:'沿着淡淡的虚线，补绘缺失的青花纹样。',gild:'用金漆沿着裂缝描一遍，让伤痕变成金线。',glue:'上胶粘合，静待片刻……'}[st]||'';
+  const inst={clean:S.lv.cleanTxt||'用指尖轻刷碎片，拂去上面的泥垢。',assemble:S.lv.rot?'把碎片拖回原位，靠近时会自动吸附。点选碎片后拖动 ↻ 旋转，也可以双指旋转。':'把碎片拖回原位，靠近时会自动吸附。',
+    choose:'碎片都已归位。用哪种方式修它？',mix:'调配补料，让补上的这块和'+(S.lv.mixLbl||'周围釉色').replace('周围','周围的')+'一致。',paint:S.lv.paintTxt||'沿着淡淡的虚线，补绘缺失的青花纹样。',gild:'用金漆沿着裂缝描一遍，让伤痕变成金线。',glue:S.lv.glueTxt||'上胶粘合，静待片刻……'}[st]||'';
   $('gInst').textContent=inst;panel();draw();
 }
 // ---------- 面板 ----------
@@ -610,22 +400,23 @@ function panel(){
   else if(st==='assemble'){p.innerHTML=`<div class="plabel"><span>归位</span><span id="aCnt"></span></div><div class="prog"><div id="aBar"></div></div>
     <div class="btns"><button class="bt" id="aHint">提示一片</button>${S.lv.rot?'<button class="bt" id="aRot">↻ 旋转选中</button>':''}</div>`;
     $('aHint').onclick=hintOne;if(S.lv.rot)$('aRot').onclick=()=>{if(!S.sel||S.sel.snapped)return toast('先点选一片碎片');S.sel.a+=Math.PI/4;trySnap(S.sel);draw()};updAsm()}
-  else if(st==='choose'){const hasMiss=!!S.F.mask;
+  else if(st==='choose'){const hasMiss=!!S.F.mask,hasPaint=hasMiss&&S.F.holeGuide.length>0;
+    if(S.lv.noGold){S.mode='old';S.flow=['clean','assemble'].concat(hasMiss?(hasPaint?['mix','paint']:['mix']):['glue'],['finish']);setStep(hasMiss?'mix':'glue');if(!hasMiss)glue();return}
     p.innerHTML=`<div class="choose"><div class="opt" id="oOld"><div class="ic"><canvas width="120" height="108" id="icOld" style="width:60px;height:54px"></canvas></div><h4>修旧如旧</h4><p>${hasMiss?'调色补配缺块，补绘纹样。远看如初，近看可辨。':'细细粘合，裂痕若有若无，尽量不留痕迹。'}</p></div>
       <div class="opt" id="oGold"><div class="ic"><canvas width="120" height="108" id="icGold" style="width:60px;height:54px"></canvas></div><h4>金　缮</h4><p>以漆粘合，以金描缝${hasMiss?'，缺处补金':''}。让伤痕成为风景。</p></div></div>`;
-    iconCups();$('oOld').onclick=()=>{S.mode='old';S.flow=['clean','assemble','choose'].concat(hasMiss?['mix','paint']:['glue'],['finish']);qin(SCALE[5]);setStep(hasMiss?'mix':'glue');if(!hasMiss)glue()};
+    iconCups();$('oOld').onclick=()=>{S.mode='old';S.flow=['clean','assemble','choose'].concat(hasMiss?(hasPaint?['mix','paint']:['mix']):['glue'],['finish']);qin(SCALE[5]);setStep(hasMiss?'mix':'glue');if(!hasMiss)glue()};
     $('oGold').onclick=()=>{S.mode='gold';S.flow=['clean','assemble','choose','gild','finish'];qin(SCALE[7]);setStep('gild')}}
   else if(st==='mix'){const t=S.lv.glaze;
-    p.innerHTML=`<div class="mixer"><div class="sw"><div><i id="swT"></i>周围釉色</div><div style="font-size:18px;color:#bba">⇄</div><div><i id="swM"></i>调出的料</div></div>
+    p.innerHTML=`<div class="mixer"><div class="sw"><div><i id="swT"></i>${S.lv.mixLbl||'周围釉色'}</div><div style="font-size:18px;color:#bba">⇄</div><div><i id="swM"></i>调出的料</div></div>
       <div class="hint" id="mHint"></div>
-      <div class="row"><span style="color:#2c4f8c">青　料</span><input type="range" min="0" max="100" value="0" id="m0"></div>
-      <div class="row"><span style="color:#9a6b2e">赭　石</span><input type="range" min="0" max="100" value="0" id="m1"></div>
-      <div class="row"><span style="color:#555">墨　灰</span><input type="range" min="0" max="100" value="0" id="m2"></div></div>
+      <div class="row"><span style="color:${rgba(MIX.p[0])}">${MIX.n[0]}</span><input type="range" min="0" max="100" value="0" id="m0"></div>
+      <div class="row"><span style="color:${rgba(MIX.p[1])}">${MIX.n[1]}</span><input type="range" min="0" max="100" value="0" id="m1"></div>
+      <div class="row"><span style="color:${rgba(MIX.p[2])}">${MIX.n[2]}</span><input type="range" min="0" max="100" value="0" id="m2"></div></div>
       <div class="btns"><button class="bt zhu" id="mGo">上　釉</button></div>`;
     const tg=glazeOf(...t);$('swT').style.background=rgba(tg);
-    ['m0','m1','m2'].forEach((id,i)=>{const el=$(id);const grad=[`linear-gradient(90deg,#f3f3ee,#4b6fa6)`,`linear-gradient(90deg,#f3f3ee,#c0935a)`,`linear-gradient(90deg,#f3f3ee,#5a5a5c)`][i];el.style.background=grad;
+    ['m0','m1','m2'].forEach((id,i)=>{const el=$(id);const vv=[0,0,0];vv[i]=1;const grad='linear-gradient(90deg,'+rgba(MIX.s)+','+rgba(glazeOf(...vv))+')';el.style.background=grad;
       el.oninput=()=>{S.mixv[i]=el.value/100;updMix();brush(1800,.015)}});
-    $('mGo').onclick=()=>{const sc=mixScore();S.scores.mix=sc;S.patchColor=glazeOf(...S.mixv);ding();toast(sc>=90?'釉色几乎看不出差别':sc>=70?'颜色很接近了':'色差有点明显……');setStep('paint')};updMix()}
+    $('mGo').onclick=()=>{const sc=mixScore();S.scores.mix=sc;S.patchColor=glazeOf(...S.mixv);ding();toast(sc>=90?'颜色几乎看不出差别':sc>=70?'颜色很接近了':'色差有点明显……');if(S.F.holeGuide.length)setStep('paint');else{S.scores.paint=null;glue(true)}};updMix()}
   else if(st==='paint'){p.innerHTML=`<div class="hint">在补块上用手指描出纹样（描出界外的会被擦掉）</div><div class="btns"><button class="bt" id="pClr">重　画</button><button class="bt pri" id="pDone">补绘完成</button></div>`;
     $('pClr').onclick=()=>{S.paint.getContext('2d').clearRect(0,0,S.A.aw,S.A.ah);S.paintPts=[];draw()};$('pDone').onclick=()=>{S.scores.paint=traceScore([].concat.apply([],S.F.holeGuide),S.paintPts,true);glue(true)}}
   else if(st==='gild'){p.innerHTML=`<div class="hint">顺着裂缝描金，描得越准越漂亮</div><div class="btns"><button class="bt" id="gClr">重　描</button><button class="bt zhu" id="gDone">${S.F.mask?'撒金粉 · 补缺':'描金完成'}</button></div>`;
@@ -641,7 +432,7 @@ function iconCups(){[['icOld',0],['icGold',1]].forEach(([id,gold])=>{const c=$(i
 // ---------- 清理 ----------
 function cleanPct(){let n0=0,n=0;for(const s of S.F.shards){n0+=s.dirtN;const d=s.dirt.getContext('2d').getImageData(0,0,s.bw,s.bh).data;for(let k=3;k<d.length;k+=32)if(d[k]>40)n++}return n0?1-n/n0:1}
 function autoClean(){const t0=performance.now();S.fx.push({type:'fade',t0});S.F.shards.forEach(s=>{s.fadeDirt=true})}
-function scrub(px,py){const br=W*.045;S.F.shards.forEach(s=>{const l=toLocal(s,px,py);if(l[0]<-br||l[1]<-br||l[0]>s.bw+br||l[1]>s.bh+br)return;const d=s.dirt.getContext('2d');d.save();d.globalCompositeOperation='destination-out';
+function scrub(px,py){const br=W*.045*(1+.35*upl('brush'));S.F.shards.forEach(s=>{const l=toLocal(s,px,py);if(l[0]<-br||l[1]<-br||l[0]>s.bw+br||l[1]>s.bh+br)return;const d=s.dirt.getContext('2d');d.save();d.globalCompositeOperation='destination-out';
   const gr=d.createRadialGradient(l[0],l[1],0,l[0],l[1],br);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.6,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=gr;d.fillRect(l[0]-br,l[1]-br,br*2,br*2);d.restore();
   if(R()<.5)S.fx.push({type:'dust',x:px+(R()-.5)*br,y:py+(R()-.5)*br,vx:(R()-.5)*2*DPR,vy:-R()*1.5*DPR,t0:performance.now()})});brush()}
 function toLocal(s,px,py){const dx=px-s.x,dy=py-s.y,c=Math.cos(-s.a),sn=Math.sin(-s.a);const lx=dx*c-dy*sn,ly=dx*sn+dy*c;return[lx+s.cx-s.bx,ly+s.cy-s.by]}
@@ -651,19 +442,19 @@ function hit(s,px,py){const l=toLocal(s,px,py),x=l[0]|0,y=l[1]|0;if(x<0||y<0||x>
   for(const [dx,dy] of [[0,0],[6,0],[-6,0],[0,6],[0,-6]]){const xx=x+dx*DPR,yy=y+dy*DPR;if(xx>=0&&yy>=0&&xx<s.bw&&yy<s.bh&&s.alpha[yy*s.bw+xx]>40)return true}return false}
 function handlePos(s){const hr=s.rad*.72+16*DPR,an=s.a-Math.PI/4;return[clamp(s.x+Math.cos(an)*hr,16*DPR,W-16*DPR),clamp(s.y+Math.sin(an)*hr,16*DPR,H-16*DPR)]}
 function trySnap(s){const tx=S.ox+s.cx,ty=S.oy+s.cy;let da=((s.a%(2*Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI;
-  if(Math.hypot(s.x-tx,s.y-ty)<W*.045&&Math.abs(da)<.28){s.snapped=true;S.fx.push({type:'snap',s,fx:s.x,fy:s.y,fa:da,t0:performance.now()});s.a=da;ding();vib('light');
+  if(Math.hypot(s.x-tx,s.y-ty)<W*.045*(1+.4*upl('clamp'))&&Math.abs(da)<.28*(1+.3*upl('clamp'))){s.snapped=true;S.fx.push({type:'snap',s,fx:s.x,fy:s.y,fa:da,t0:performance.now()});s.a=da;ding();vib('light');
     S.order.splice(S.order.indexOf(s),1);S.order.unshift(s);if(S.sel===s)S.sel=null;updAsm();
     if(S.F.shards.every(q=>q.snapped)){setTimeout(()=>{S.fx.push({type:'sweep',t0:performance.now()});phrase([4,5,7,8,9],.18)},300);setTimeout(()=>setStep('choose'),1700)}
     return true}return false}
 function updAsm(){const n=S.F.shards.filter(s=>s.snapped).length,t=S.F.shards.length;if($('aCnt')){$('aCnt').textContent=n+' / '+t;$('aBar').style.width=n/t*100+'%'}}
 function hintOne(){const s=S.F.shards.find(q=>!q.snapped);if(!s)return;S.hint={s,t0:performance.now()};S.sel=s;S.order.splice(S.order.indexOf(s),1);S.order.push(s);qin(SCALE[8],0,1.2,.06)}
 // ---------- 调色 ----------
-function mixScore(){const a=glazeOf(...S.mixv),b=glazeOf(...S.lv.glaze);const d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);return Math.round(clamp(100-d*3.2,0,100))}
+function mixScore(){const a=glazeOf(...S.mixv),b=glazeOf(...S.lv.glaze);const d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);return Math.round(clamp(100-d*3.2/(1+.35*upl('pal')),0,100))}
 function updMix(){const a=glazeOf(...S.mixv),t=S.lv.glaze,v=S.mixv;$('swM').style.background=rgba(a);
-  const hs=[];if(v[0]<t[0]-.06)hs.push('还不够青');else if(v[0]>t[0]+.06)hs.push('青料多了');if(v[1]<t[1]-.06)hs.push('再暖一点');else if(v[1]>t[1]+.06)hs.push('太黄了');if(v[2]<t[2]-.06)hs.push('略显亮白');else if(v[2]>t[2]+.06)hs.push('太灰暗');
-  const sc=mixScore();$('mHint').textContent=sc>=95?'✓ 几乎一模一样':hs.length?'比周围'+hs.slice(0,2).join('，'):'已经很接近了';draw()}
+  const hs=[],nm=MIX.n.map(q=>q.replace(/[\s　]/g,''));for(let i=0;i<3;i++){if(v[i]<t[i]-.06)hs.push(nm[i]+'少了点');else if(v[i]>t[i]+.06)hs.push(nm[i]+'多了')}
+  const sc=mixScore();$('mHint').textContent=sc>=95?'✓ 几乎一模一样':hs.length?hs.slice(0,2).join('，'):'已经很接近了';draw()}
 // ---------- 描摹打分 ----------
-function traceScore(guide,user,clipMask){if(!guide.length)return 100;const tol=S.A.aw*.022;
+function traceScore(guide,user,clipMask){if(!guide.length)return 100;const tol=S.A.aw*.022*(1+.3*upl('pen'));
   const pts=clipMask?user.filter(p=>inMask(p)):user;if(!pts.length)return 0;
   let cov=0;for(const g of guide){for(const p of pts){if(Math.abs(p[0]-g[0])<tol&&Math.abs(p[1]-g[1])<tol){cov++;break}}}
   let prec=0;for(const p of pts){for(const g of guide){if(Math.abs(p[0]-g[0])<tol*1.2&&Math.abs(p[1]-g[1])<tol*1.2){prec++;break}}}
@@ -671,7 +462,7 @@ function traceScore(guide,user,clipMask){if(!guide.length)return 100;const tol=S
 let maskData=null;
 function inMask(p){if(!S.F.mask)return false;if(!maskData)maskData=S.F.mask.getContext('2d').getImageData(0,0,S.A.aw,S.A.ah).data;const x=p[0]|0,y=p[1]|0;return x>=0&&y>=0&&x<S.A.aw&&y<S.A.ah&&maskData[(y*S.A.aw+x)*4+3]>100}
 // ---------- 收尾 ----------
-function glue(){S.step='glue';S.flow=S.flow.includes('glue')?S.flow:S.flow;$('gInst').textContent='上胶粘合，静待片刻……';panel();S.fx.push({type:'glue',t0:performance.now()});brush(900,.04);
+function glue(){S.step='glue';S.flow=S.flow.includes('glue')?S.flow:S.flow;$('gInst').textContent=S.lv.glueTxt||'上胶粘合，静待片刻……';panel();S.fx.push({type:'glue',t0:performance.now()});brush(900,.04);
   setTimeout(()=>{shimmer();finish()},1900)}
 function goldFinish(){$('gInst').textContent=S.F.mask?'撒上金粉……':'金漆渐干……';$('gPanel').innerHTML='';S.fx.push({type:'goldin',t0:performance.now()});shimmer();
   for(let i=0;i<60;i++)S.fx.push({type:'spark',x:S.ox+S.A.aw*(.2+R()*.6),y:S.oy+S.A.ah*(.2+R()*.6),t0:performance.now()+R()*900});setTimeout(finish,2200)}
@@ -717,7 +508,7 @@ function render(now){
     if(S.F.mask){
       if(st==='mix')G.drawImage(patchCanvas(glazeOf(...S.mixv),false),0,0);
       else if(S.mode==='old'&&S.patchColor){G.drawImage(patchCanvas(S.patchColor,true),0,0);
-        if(st==='paint'){G.save();G.setLineDash([3*DPR,4*DPR]);G.strokeStyle='rgba(40,80,170,.5)';G.lineWidth=1.4*DPR;for(const seg of S.F.holeGuide){G.beginPath();G.moveTo(seg[0][0],seg[0][1]);seg.forEach(p=>G.lineTo(p[0],p[1]));G.stroke()}G.restore()}}
+        if(st==='paint'){G.save();G.setLineDash([3*DPR,4*DPR]);G.strokeStyle=rgba(COB,.55);G.lineWidth=1.4*DPR;for(const seg of S.F.holeGuide){G.beginPath();G.moveTo(seg[0][0],seg[0][1]);seg.forEach(p=>G.lineTo(p[0],p[1]));G.stroke()}G.restore()}}
       else if(S.mode==='gold'){const gi=S.fx.find(e=>e.type==='goldin');if(gi||st==='finish'){G.globalAlpha=gi?clamp((now-gi.t0)/1200):1;G.drawImage(goldPatch(),0,0);G.globalAlpha=1}}
       else{G.save();G.globalCompositeOperation='source-over';G.drawImage(S.F.mask,0,0);G.globalCompositeOperation='source-atop';G.fillStyle='rgba(20,28,28,.0)';G.restore()}
     }
@@ -775,19 +566,19 @@ let FIN=null;
 function finish(){
   const sc=S.scores,parts=[];
   parts.push(['清理',sc.clean||100]);
-  if(S.mode==='old'){if(S.F.mask){parts.push(['调色',sc.mix]);parts.push(['补绘',sc.paint])}else parts.push(['粘合',100])}else parts.push(['描金',sc.gild]);
+  if(S.mode==='old'){if(S.F.mask){parts.push([S.lv.cat&&S.lv.cat!=='ci'?'全色':'调色',sc.mix]);if(sc.paint!=null)parts.push([S.lv.paintName||'补绘',sc.paint])}else parts.push(['粘合',100])}else parts.push(['描金',sc.gild]);
   const total=Math.round(parts.reduce((a,b)=>a+b[1],0)/parts.length);const seal=total>=90?'妙手':total>=75?'良工':'尚可';
   const after=afterImage(),bef=beforeImage();
   // 缩略图
   const th=mk(160,Math.round(160*S.A.ah/S.A.aw));th.getContext('2d').drawImage(after,0,0,th.width,th.height);
   const secs=Math.round((performance.now()-(S.t0||performance.now()))/1000);
-  if(CTX.kind==='story'){const prev=SV.done[S.lv.id];if(!prev||total>=prev.score){SV.done[S.lv.id]={score:total,seal,mode:S.mode};try{SV.thumbs[S.lv.id]=th.toDataURL('image/png')}catch(e){}}}
+  if(CTX.kind==='story'){const prev=SV.done[S.lv.id];if(!prev||total>=prev.score){SV.done[S.lv.id]={score:total,seal,mode:S.mode};if(!S.lv.cat)try{SV.thumbs[S.lv.id]=th.toDataURL('image/png')}catch(e){}}}
   const today=dayKey();
   if(CTX.kind==='daily'&&!SV.daily[CTX.key]){SV.daily[CTX.key]={total,secs,seal,mode:S.mode};
     const y=dayKey(new Date(bjNow().getTime()-864e5));if(SV.streak.last!==today){SV.streak.n=SV.streak.last===y?SV.streak.n+1:1;SV.streak.last=today}}
   vaultAdd({id:S.lv.id,name:S.lv.name,date:CTX.key||today,score:total,seal,mode:S.mode,params:S.lv.params||null});
   save();setTimeout(()=>cloudPush(true),800);
-  FIN={after,bef,total,seal,parts,lv:S.lv,mode:S.mode,A:S.A,secs,ctx:CTX};setInk(0);
+  FIN={after,bef,total,seal,parts,lv:S.lv,mode:S.mode,A:S.A,secs,ctx:CTX};FIN.deal=CTX.kind==='shop'?shopFinish(total,seal,S.mode):null;setLook(null);
   setTimeout(()=>{go(null,$('sFinish'),showFinish)},300);
 }
 function showFinish(){
@@ -801,7 +592,7 @@ function showFinish(){
   else if(f.ctx.kind==='challenge'&&f.ctx.ch&&f.ctx.ch.s){const o=f.ctx.ch.s;bn.textContent=f.total>o?`你 ${f.total} 分，挑战者 ${o} 分 —— 你赢了！`:f.total===o?`你 ${f.total} 分，和挑战者打平`:`你 ${f.total} 分，挑战者 ${o} 分 —— 再来一次？`;bn.classList.remove('hidden')}
   else if(f.ctx.kind==='practice'){bn.textContent='练习模式 · 不计入排行榜';bn.classList.remove('hidden')}
   setTimeout(()=>vib('medium'),1000);
-  setupCmp();setTimeout(thud,1000);setTimeout(()=>phrase([5,7,8,10],.3),300);
+  setupCmp();setTimeout(thud,1000);setTimeout(()=>phrase([5,7,8,10],.3),300);{const dd=$('fDeal');if(dd)dd.innerHTML=''}if(f.deal)renderDeal(f);
 }
 let cmpX=0,cmpAnim=0;
 function setupCmp(){const c=$('cmpC'),css=c.parentElement.clientWidth||340;const w=Math.round(css*DPR),f=FIN;const ar=(f.bef.c.height)/(f.bef.c.width);const h=Math.round(w*Math.max(.62,Math.min(1.2,ar*.92)));
@@ -896,7 +687,7 @@ function renderDaily(){
   $('dMeta').innerHTML=`难度 <b>${STARS[p.diff]}</b>　·　${lv.pieces} 片${lv.missing?'·缺一块':''}`+(rec?`<br>今日成绩 <b>${rec.total}</b> 分 · ${fmtSec(rec.secs)}<span id="dRank"></span>`:'<br>全网同一件，看谁修得最好');
   $('dGo').textContent=rec?'再修一次（练习）':'开始修复';
   const st=streakNow();$('dStreak').textContent=st?('连续修复 '+st+' 天'):'';
-  const cv=$('dThumb');requestAnimationFrame(()=>{setInk(lv.ink);drawThumb(cv,lv,rec?{seal:rec.seal}:null,true);setInk(0)});
+  const cv=$('dThumb');requestAnimationFrame(()=>{setLook(lv);drawThumb(cv,lv,rec?{seal:rec.seal}:null,true);setLook(null)});
   if(rec)myRankText('day').then(t=>{const el=$('dRank');if(el&&t)el.textContent=' · '+t});
 }
 $('dGo').addEventListener('click',()=>{const key=TODAY(),p=dailyParams(key),lv=genLevel(p);const official=!SV.daily[key];
@@ -919,25 +710,25 @@ async function loadRank(period){
   const c=RANKC[period];let data,mine;
   try{
     if(c&&Date.now()-c.t<45000){data=c.data;mine=c.mine}else{
-      const r=await rankCall('getRankList',{board:1,period});data=(r&&r.data)||[];
-      try{mine=await rankCall('getMyRank',{board:1,period})}catch(e){mine=null}
+      const W2=period==='wealth';const r=await rankCall('getRankList',{board:W2?2:1,period:W2?'all':period});data=(r&&r.data)||[];
+      try{mine=await rankCall('getMyRank',{board:W2?2:1,period:W2?'all':period})}catch(e){mine=null}
       RANKC[period]={t:Date.now(),data,mine}}
   }catch(e){box.innerHTML=`<div class="rk-empty">${e&&(e.errCode===1005||e.errCode===-1)?'排行榜需要在小红书 App 中查看':'榜单暂时打不开，稍后再试'}</div>`;return}
   if(!data.length){box.innerHTML='<div class="rk-empty">还没有人上榜，快去修今天这一件</div>'}
-  else box.innerHTML=data.map(d=>{const s=decScore(d.score);return`<div class="rk-row ${d.rank<=3?'top':''}"><i>${d.rank}</i><span>${(d.nickname||'无名修复师').replace(/[<>&]/g,'')}</span><b>${s.total}</b><em>${fmtSec(s.secs)}</em></div>`}).join('');
-  if(mine){me.textContent=mine.status==='EXACT'?`我的名次：第 ${mine.rank} 名（${decScore(mine.score).total} 分）`:mine.status==='OVER_LIMIT'?'我的名次：500 名外':'我还没有成绩'}
+  else box.innerHTML=data.map(d=>{const s=decScore(d.score);return`<div class="rk-row ${d.rank<=3?'top':''}"><i>${d.rank}</i><span>${(d.nickname||'无名修复师').replace(/[<>&]/g,'')}</span>${period==='wealth'?`<b>${fmtM(d.score)}</b><em>两</em>`:`<b>${s.total}</b><em>${fmtSec(s.secs)}</em>`}</div>`}).join('');
+  if(mine){me.textContent=mine.status==='EXACT'?`我的名次：第 ${mine.rank} 名（${period==='wealth'?fmtM(mine.score)+' 两':decScore(mine.score).total+' 分'}）`:mine.status==='OVER_LIMIT'?'我的名次：500 名外':'我还没有成绩'}
 }
 
 // ---------- 珍宝阁 ----------
 function vaultAdd(e){SV.vault=SV.vault.filter(v=>!(v.id===e.id&&v.date===e.date));SV.vault.unshift(e);if(SV.vault.length>300)SV.vault.length=300}
-function lvOf(v){if(v.params)return genLevel(v.params);return LV.find(l=>l.id===v.id)}
+function lvOf(v){if(v.params)return genLevel(v.params);return ITEM_BY_ID[v.id]||LV.find(l=>l.id===v.id)}
 function openVault(){const box=$('vaultGrid'),list=SV.vault;$('mVault').classList.remove('hidden');
   const shapes=new Set(list.filter(v=>v.params).map(v=>v.params.shape));const reds=list.filter(v=>v.params&&v.params.ink).length;const golds=list.filter(v=>v.mode==='gold').length;
   $('vaultStat').innerHTML=`已收藏 <b>${list.length}</b> 件　器型 <b>${shapes.size}</b>/5　釉里红 <b>${reds}</b>　金缮 <b>${golds}</b>　连续 <b>${streakNow()}</b> 天`;
   if(!list.length){box.innerHTML='<div class="rk-empty">还没有藏品。修好的每一件都会陈列在这里。</div>';return}
   box.innerHTML='';list.slice(0,60).forEach((v,i)=>{const el=document.createElement('div');el.className='vt';const cv=document.createElement('canvas');el.appendChild(cv);
     el.insertAdjacentHTML('beforeend',`<div class="vn">${v.name}</div><div class="vd">${v.date?v.date.slice(5).replace('-','/'):''} · ${v.score}分${v.mode==='gold'?' · 金缮':''}</div>`);box.appendChild(el);
-    setTimeout(()=>{const lv=lvOf(v);if(!lv)return;setInk(lv.ink);drawThumb(cv,lv,{seal:v.seal},true);setInk(0)},30*i)});
+    setTimeout(()=>{const lv=lvOf(v);if(!lv)return;setLook(lv);drawThumb(cv,lv,{seal:v.seal},true);setLook(null)},30*i)});
 }
 
 // ---------- 摔一件出题 ----------
@@ -955,12 +746,12 @@ $('bkGo').addEventListener('click',()=>{
   const p={shape:BRK.shape,diff:BRK.diff,ink:BRK.ink,seed:1000+((Math.random()*899000)|0)};const lv=genLevel(p);BRK.p=p;BRK.lv=lv;
   $('bkPick').classList.add('hidden');$('bkStage').classList.remove('hidden');$('bkCode').textContent=encCode(p);$('bkName').textContent=lv.name;
   const cv=$('bkCanvas');const css=cv.parentElement.clientWidth||300;const w=Math.round(css*DPR),h=Math.round(w*.8);cv.width=w;cv.height=h;cv.style.height=h/DPR+'px';
-  const g=cv.getContext('2d');setInk(lv.ink);const A=makeArt(lv,Math.min(w*.62,h*.85*lv.awF/lv.ahF));setInk(0);
+  const g=cv.getContext('2d');setLook(lv);const A=makeArt(lv,Math.min(w*.62,h*.85*lv.awF/lv.ahF));setLook(null);
   const bg=()=>{g.fillStyle=g.createPattern(FELT,'repeat');g.fillRect(0,0,w,h)};
   const t0=performance.now();ac();
   (function fall(t){const q=clamp((t-t0)/550);bg();const y=lerp(-A.ah,(h-A.ah)/2,q*q);g.drawImage(A.c,(w-A.aw)/2,y);if(q<1)requestAnimationFrame(fall);else shatter()})(t0);
   function shatter(){thud();ding();ding(.05);vib('heavy');const m=SDK();if(m&&typeof m.vibrateLong==='function'){try{m.vibrateLong().catch(()=>{})}catch(e){}}
-    setTimeout(()=>{setInk(lv.ink);const F=fracture(lv,A);setInk(0);const r=mulberry32(p.seed);
+    setTimeout(()=>{setLook(lv);const F=fracture(lv,A);setLook(null);const r=mulberry32(p.seed);
       const out=mk(w,h),o=out.getContext('2d');o.fillStyle=o.createPattern(FELT,'repeat');o.fillRect(0,0,w,h);const ox=(w-A.aw)/2,oy=(h-A.ah)/2;
       F.shards.forEach(s=>{o.save();o.translate(ox+s.cx+(s.cx-A.aw/2)*.18+(r()-.5)*A.aw*.08,oy+s.cy+(s.cy-A.ah/2)*.12+(r()-.5)*A.aw*.06);o.rotate((r()-.5)*.6);
         o.shadowColor='rgba(0,0,0,.5)';o.shadowBlur=8*DPR;o.shadowOffsetY=4*DPR;o.drawImage(s.cv,s.bx-s.cx,s.by-s.cy);o.restore()});
@@ -993,7 +784,7 @@ function reportCanvas(){
   const sub=f.ctx.kind==='daily'||f.ctx.kind==='practice'&&f.ctx.key?`今日一件 · ${f.ctx.key}`:f.ctx.kind==='challenge'?`挑战 ${encCode(f.lv.params)}`:f.lv.params?`挑战码 ${encCode(f.lv.params)}`:`受「${f.lv.client}」之托`;
   g.fillText(`${sub} · ${f.mode==='gold'?'金缮':'修旧如旧'}`,w/2,200);
   const a=f.after,s=Math.min(520/a.width,520/a.height),aw=a.width*s,ah=a.height*s;g.save();g.shadowColor='rgba(60,40,20,.35)';g.shadowBlur=30;g.shadowOffsetY=14;g.drawImage(a,(w-aw)/2,240+(520-ah)/2,aw,ah);g.restore();
-  const b=f.bef.c,s2=Math.min(190/b.width,170/b.height);g.save();g.fillStyle='#31403f';g.fillRect(70,800,210,210);g.drawImage(b,70+(210-b.width*s2)/2,800+(210-b.height*s2)/2,b.width*s2,b.height*s2);g.restore();
+  if(f.deal&&!f.deal.com&&f.deal.i.p){const di=f.deal.i,ra=di.v/di.p;g.textAlign='center';g.font=`24px ${SO}`;g.fillStyle=ra>=1?'#b5342a':'#5a4f40';g.fillText(`收价 ${fmtM(di.p)} 两 → 估价 ${fmtM(di.v)} 两${ra>=1?' · 翻了 '+(ra>=10?Math.round(ra):ra.toFixed(1))+' 倍':''}`,w/2,786)}const b=f.bef.c,s2=Math.min(190/b.width,170/b.height);g.save();g.fillStyle='#31403f';g.fillRect(70,800,210,210);g.drawImage(b,70+(210-b.width*s2)/2,800+(210-b.height*s2)/2,b.width*s2,b.height*s2);g.restore();
   g.fillStyle='#8a7d68';g.font=`18px ${SO}`;g.fillText('修复前',175,1036);
   drawSeal(g,410,880,130,f.seal,'zhu',-.08);
   g.textAlign='left';g.fillStyle='#2b2824';g.font=`40px ${BR}`;g.fillText(f.total+' 分',500,860);g.font=`19px ${SO}`;g.fillStyle='#5a4f40';
@@ -1005,7 +796,7 @@ function reportCanvas(){
 }
 $('fNote2').addEventListener('click',async()=>{try{const path=await toTemp(reportCanvas().toDataURL('image/jpeg',.9));if(!path)return;const f=FIN;
   const title=('修好了一只'+f.lv.name).slice(0,20);
-  const content=`${f.ctx.kind==='daily'?'今日一件，':''}${f.mode==='gold'?'用金缮':'修旧如旧'}，拿了 ${f.total} 分「${f.seal}」。\n${f.lv.params?'同款碎片挑战码：'+encCode(f.lv.params)+'，在「拾遗」小工具里输入就能修同一只～\n':''}#拾遗文物修复 #青花瓷 #${f.mode==='gold'?'金缮':'文物修复'} #小红书小工具`;
+  const content=`${f.deal&&!f.deal.com&&f.deal.i.p?'花'+fmtM(f.deal.i.p)+'两收的残件，修好估价'+fmtM(f.deal.i.v)+'两！\n':''}${f.ctx.kind==='daily'?'今日一件，':''}${f.mode==='gold'?'用金缮':'修旧如旧'}，拿了 ${f.total} 分「${f.seal}」。\n${f.lv.params?'同款碎片挑战码：'+encCode(f.lv.params)+'，在「拾遗」小工具里输入就能修同一只～\n':''}#拾遗文物修复 #${f.lv.tag||'青花瓷'} #${f.mode==='gold'?'金缮':'文物修复'} #小红书小工具`;
   await sdkCall('postNote',{title,content,pageType:'photo_publish',mediaInfo:{image_resources:[{url:path}]}})}catch(e){toast('没能打开发布页，稍后再试')}});
 $('fChallenge').addEventListener('click',async()=>{const f=FIN;if(!f.lv.params){toast('委托文物不能发起挑战，去修「今日一件」吧');return}
   try{const path=await toTemp(reportCanvas().toDataURL('image/jpeg',.88));if(!path)return;const code=encCode(f.lv.params);
@@ -1015,12 +806,4 @@ $('fAlbum').addEventListener('click',async()=>{try{const path=await toTemp(repor
 $('fFollow').addEventListener('click',async()=>{try{const r=await sdkCall('followAuthor');if(r&&r.follow_status===1){$('fFollow').textContent='已关注作者，谢谢你';}}catch(e){}});
 $('tShare').addEventListener('click',async()=>{try{await sdkCall('share',{type:'card'})}catch(e){toast('暂时无法分享')}});
 
-// 调试钩子
-if(location.hash==='#debug')window.DBG={get S(){return S},snapAll(){S.F.shards.forEach(s=>{s.x=S.ox+s.cx+2;s.y=S.oy+s.cy+2;s.a=.05;trySnap(s)})},clean(){S.F.shards.forEach(s=>s.dirt.getContext('2d').clearRect(0,0,s.bw,s.bh));updClean();draw()},
-  tracePaint(){for(const seg of S.F.holeGuide)for(let i=1;i<seg.length;i++)stroke([seg[i-1][0]+S.ox,seg[i-1][1]+S.oy],[seg[i][0]+S.ox,seg[i][1]+S.oy]);draw()},
-  traceGold(){const g=S.F.guide;for(let i=0;i<g.length;i++){const p=g[i];stroke([p[0]+S.ox,p[1]+S.oy],[p[0]+S.ox+1,p[1]+S.oy+1])}draw()},
-  setMix(v){S.mixv=v.slice();updMix()},unlock(){LV.forEach(l=>SV.done[l.id]=SV.done[l.id]||{score:80,seal:'良工',mode:'old'});save()}};
-})();
-</script>
-</body>
-</html>
+

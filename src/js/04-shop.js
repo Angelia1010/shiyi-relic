@@ -1,4 +1,3 @@
-
 // ================= 拾遗 4.0 · 修复工作室（收货 · 鉴定 · 修复 · 出手） =================
 // 基准估价（修复后、真品、无款无来历，单位：两）；M=馆藏级（只接委托）G=国宝级
 const VAL={bowl:120,plate:180,vase:1500,y_peony_jar:28000,yl_yhc:12000,jj_fish:6000,tianqiu:20000,gaozu:4000,ewer:2400,ylh_yhc:9000,qhylh:5000,doucai:'G',wucai:3500,fencai:8000,falang:'M',huangdi:4500,jiaohuang:6000,jilan:7000,salan:1800,jihong:5500,langyao:4800,jiangdou:6500,kongque:1600,chaye:2800,
@@ -185,3 +184,4 @@ function renderUp(){const s=SH();UPG.forEach(u=>{const lvl=s.up[u.k]||0,max=u.c.
   b.onclick=()=>{if(lvl>=max)return;if(s.money<cost)return toast('银两不够');s.money-=cost;s.up[u.k]=lvl+1;save();pushWealth();ding();renderShelf()};el.appendChild(b);$('hub').appendChild(el)});
   const st=s.st;$('hub').insertAdjacentHTML('beforeend',`<div class="vstat">收货 ${st.buy} · 出售 ${st.sell} · 捐赠 ${st.don} · 打眼 ${st.fake}<br>累计赚了 <b>${fmtM(Math.max(0,st.earn))}</b> 两</div>`);
   $('shelfNote').innerHTML='工具只在工作室修复时生效<br>「今日一件」排行榜仍然公平比拼'}
+

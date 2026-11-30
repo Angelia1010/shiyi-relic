@@ -1,4 +1,3 @@
-
 // ================= 拾遗 3.0 · 渲染库 =================
 function setLook(lv){
   MIX=PALS.w;PAL=null;INK={rust:1,glow:1,a:1,emb:null};SURF=SURF0;
@@ -319,3 +318,5 @@ function makeArt3(lv,aw){
   return{c:art,shade,path,poly:polys[0],aw,ah,strokes,base};
 }
 function makeArt(lv,aw){if(lv&&lv.cat){if(!lv.glaze)lv.glaze=solveMix(lv.rgb,PALS[lv.pal]||PALS.w);return makeArt3(lv,aw)}return makeArt0(lv,aw)}
+
+

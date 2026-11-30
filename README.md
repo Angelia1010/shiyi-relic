@@ -13,17 +13,17 @@
 ## 目录
 
 ```
-src/      源码
-  index_base.html   v2 版主体（修复玩法、UI）
-  v3_globals.js     调色板、全局外观
-  v3_render.js      纹饰与器型绘制
-  v3_items.js       104 件文物数据与图鉴
-  v4_shop.js        多宝阁经济系统
-  patch3.py         index_base.html + v3_*.js → index_v3.html
-  patch4.py         index_v3.html + v4_shop.js → index_v4.html
-  index_v4.html     合成后的单文件版本（可直接用浏览器打开）
+src/      源码（唯一需要编辑的地方）
+  index.html        页面骨架（/*@CSS*/ /*@JS*/ 占位）
+  css/style.css     样式
+  js/01-core.js     存档、修复玩法、界面、每日一件、排行
+  js/02-render.js   纹饰与器型绘制
+  js/03-items.js    104 件文物数据与图鉴
+  js/04-shop.js     多宝阁经济系统
+  js/99-debug.js    调试钩子（#debug）
 tools/    打包成小红书合规格式
-  build.py          index_v4.html → dist/xhs/（无内联脚本、Chrome 61 语法）
+  assemble.py       src/ → dist/game.html（单文件，可直接打开试玩）
+  build.py          → dist/xhs/（无内联脚本、Chrome 61 语法）
   convert.py        拆分与合规检查
   serve.py          带 CSP 的本地服务器，用于模拟小红书环境
 tests/    Playwright 自动化测试
@@ -36,12 +36,11 @@ assets/   图标、封面
 ## 构建
 
 ```bash
-cd src && python3 patch4.py          # 生成 index_v4.html
-cd .. && python3 tools/build.py      # 生成 dist/xhs/（需要 esbuild，可用 ESBUILD 环境变量指定路径）
+python3 tools/build.py      # 生成 dist/xhs/（需要 esbuild，可用 ESBUILD 环境变量指定路径）
 cd dist/xhs && zip -r ../拾遗.zip .   # 打包上传
 ```
 
-本地试玩：直接打开 `src/index_v4.html`，或 `python3 tools/serve.py 8774 dist/xhs` 后访问 `http://127.0.0.1:8774/`。
+本地试玩：运行 `python3 tools/assemble.py` 后打开 `dist/game.html`，或 `python3 tools/serve.py 8774 dist/xhs` 后访问 `http://127.0.0.1:8774/`。
 URL 加 `#debug` 可使用 `DBG` 调试钩子（如 `DBG.money(20000)`、`DBG.rep(300)`）。
 
 ## 测试

@@ -1,4 +1,3 @@
-
 // ================= 拾遗 3.0 · 百件文物图录 =================
 function thick(pts,w0,w1){const L=[],Rt=[],n=pts.length;for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const w=lerp(w0,w1,i/(n-1))/2;L.push([pts[i][0]-ty*w,pts[i][1]+tx*w]);Rt.push([pts[i][0]+ty*w,pts[i][1]-tx*w])}return L.concat(Rt.reverse())}
 const uf=(x0,y0,x1,y1,t)=>[[x0,y1],[x0,y0],[x1,y0],[x1,y1],[x1-t,y1],[x1-t,y0+t*1.3],[x0+t,y0+t*1.3],[x0+t,y1]];
@@ -359,3 +358,5 @@ function openLetter3(lv){PENDING_FN=()=>startLevel(lv,{kind:'story',id:lv.id});c
   $('lAccept').textContent=done?'再修一次':'接下委托';$('lTitle').textContent='委托函';$('lFrom').textContent=lv.from;$('lBody').textContent=lv.story;
   $('lItem').innerHTML=`<div class="arch"><b>${lv.name}</b><span>${lv.era} · ${lv.place}</span><p>${lv.intro}</p><em>碎片 ${lv.pieces} 片${lv.missing?'，缺一块':''}${lv.rot?'，需旋转':''}${done?' · 上次 '+done.score+' 分「'+done.seal+'」':''}</em></div>`;
   $('mLetter').classList.remove('hidden');qin(SCALE[4],0,2,.08)}
+
+

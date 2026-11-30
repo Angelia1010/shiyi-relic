@@ -2,3 +2,4 @@ out/
 __pycache__/
 src/index_v3.html
 .DS_Store
+dist/game.html

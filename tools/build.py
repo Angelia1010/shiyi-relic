@@ -1,7 +1,7 @@
 import re,os,subprocess,sys
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,HERE)
 import convert
-SRC=os.path.join(ROOT,'src','index_v4.html');OUT=os.path.join(ROOT,'dist','xhs');E=os.environ.get('ESBUILD','esbuild')
+import assemble;SRC=assemble.build();OUT=os.path.join(ROOT,'dist','xhs');E=os.environ.get('ESBUILD','esbuild')
 os.makedirs(OUT,exist_ok=True)
 convert.convert(SRC,OUT+'/_tmp')
 js=open(OUT+'/_tmp/main.js',encoding='utf-8').read()

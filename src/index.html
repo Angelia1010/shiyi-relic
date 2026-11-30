@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>拾遗 · 文物修复室</title>
+<style>
+/*@CSS*/
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="sTitle" class="screen">
+    <canvas id="titleDeco1"></canvas><canvas id="titleDeco2"></canvas>
+    <div class="vtitle">拾遗</div>
+    <canvas class="tseal" id="tSeal" width="120" height="120" style="width:60px;height:60px"></canvas>
+    <div class="poem">碎瓷有声 · 旧物重光</div>
+    <div class="nameRow">落款 <input id="inName" maxlength="3" placeholder="你的名号"></div>
+    <button class="enter" id="btnEnter">入 阁</button>
+    <div class="tfoot">文物修复工作室 · 第二卷</div>
+  </section>
+
+  <section id="sShelf" class="screen hidden">
+    <div class="hd"><div><div class="t">多宝阁</div><div class="s" id="shelfSub">今日有委托上门</div></div><button class="ib" id="btnMute1">♪</button></div>
+    <div class="daily" id="daily"><canvas id="dThumb"></canvas><div class="dInfo"><div class="dTag">今日一件 · <span id="dDate"></span></div><div class="dName" id="dName"></div><div class="dMeta" id="dMeta"></div><button class="bt zhu" id="dGo">开始修复</button></div><span class="dStreak" id="dStreak"></span></div>
+    <div class="tools"><button id="tRank"><i>榜</i>排行</button><button id="tVault"><i>藏</i>珍宝阁</button><button id="tBreak"><i>摔</i>出题</button><button id="tCode"><i>码</i>挑战码</button></div>
+    <div class="wallet" id="wallet"></div><div class="mtabs" id="mtabs"></div><div id="hub"></div>
+    <div class="shelfNote" id="shelfNote"></div>
+    <button class="share-link" id="tShare">把「拾遗」分享给好友</button>
+  </section>
+
+  <section id="sGame" class="screen hidden">
+    <div class="gtop"><button class="back" id="gBack">‹ 多宝阁</button><div class="gname" id="gName"></div><button class="ib" id="btnMute2">♪</button></div>
+    <div class="steps" id="steps"></div>
+    <div class="ginst" id="gInst"></div>
+    <div class="bench"><canvas id="gc"></canvas><div class="loading" id="loading">备料中…</div></div>
+    <div class="gpanel" id="gPanel"></div>
+  </section>
+</div>
+
+<div class="modal hidden" id="mLetter"><div class="letter">
+  <h3 id="lTitle">委托函</h3><div class="from" id="lFrom"></div>
+  <div class="body" id="lBody"></div>
+  <div class="item" id="lItem"></div>
+  <div class="btns"><button class="bt" data-close>改日再说</button><button class="bt pri" id="lAccept">接下委托</button></div>
+</div></div>
+
+<div id="sFinish" class="hidden"><div class="fin">
+  <div class="fttl">修复完成</div><div class="fsub" id="fSub"></div>
+  <div class="cmp"><canvas id="cmpC"></canvas><span class="lb" style="left:10px">修复前</span><span class="lb" style="right:10px">修复后</span></div>
+  <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:1px">← 左右拖动对比 →</div>
+  <div class="fbanner hidden" id="fBanner"></div>
+  <div class="frow"><canvas id="fSeal" width="184" height="184"></canvas><div class="scores" id="fScores"></div></div>
+  <div class="fbar"><button class="main" id="fNote2">发笔记晒一晒</button><button id="fChallenge">评论区下战书</button><button id="fAlbum">存到相册</button></div>
+  <div class="reply" id="fReply"></div>
+  <div class="note"><b>拾遗小记</b><span id="fNote"></span></div>
+  <div class="btns"><button class="bt" id="fReport">看修复报告</button><button class="bt pri" id="fBack">回多宝阁</button></div>
+  <button class="flink" id="fFollow">关注作者，看下一卷什么时候上新</button>
+</div></div>
+
+<div class="modal hidden" id="mReport" style="z-index:75"><div style="width:100%;max-width:420px">
+  <img id="reportImg" alt="修复报告">
+  <div style="text-align:center;color:#efe6d3;font-size:12px;margin:10px 0;letter-spacing:1px">截图或长按图片保存</div>
+  <button class="bt" style="width:100%;color:#efe6d3;border-color:#efe6d3" data-close>关闭</button>
+</div></div>
+
+
+<div class="modal hidden" id="mRank"><div class="sheet"><h3>排行榜</h3>
+  <div class="tabs"><button data-period="day">今日</button><button data-period="week">本周</button><button data-period="all">总榜</button><button data-period="wealth">身家榜</button></div>
+  <div class="rk-me" id="rankMe"></div><div id="rankList"></div>
+  <div class="btns"><button class="bt" data-close>关闭</button></div></div></div>
+<div class="modal hidden" id="mVault"><div class="sheet"><h3>珍宝阁</h3><div class="vstat" id="vaultStat"></div><div class="vgrid" id="vaultGrid"></div>
+  <div class="btns"><button class="bt" data-close>关闭</button></div></div></div>
+<div class="modal hidden" id="mBreak"><div class="sheet"><h3>摔一件，出题</h3>
+  <div id="bkPick"><div class="lbl2">器型</div><div class="chips2" id="bkShapes"></div><div class="lbl2">难度</div><div class="chips2" id="bkDiff"></div><div class="lbl2">釉彩</div><div class="chips2" id="bkInk"></div>
+    <div class="btns"><button class="bt" data-close>算了</button><button class="bt zhu" id="bkGo">摔！</button></div></div>
+  <div id="bkStage" class="hidden"><div class="bkcv"><canvas id="bkCanvas"></canvas></div><div class="lbl2" id="bkName"></div><div class="code" id="bkCode"></div><div class="lbl2">别人输入这个挑战码，就能修同一堆碎片</div>
+    <div class="btns"><button class="bt zhu" id="bkComment">发到评论区，看谁修得好</button></div><div class="btns"><button class="bt" id="bkAgain">再摔一件</button><button class="bt pri" id="bkSelf">我先修一遍</button></div></div></div></div>
+<div class="modal hidden" id="mCode"><div class="sheet"><h3>输入挑战码</h3><input class="codeIn" id="tCodeIn" maxlength="12" placeholder="SY-XXXXX" autocomplete="off">
+  <div class="btns"><button class="bt" data-close>取消</button><button class="bt pri" id="tCodeGo">开修</button></div></div></div>
+<div id="ink"></div>
+
+<script>
+/*@JS*/
+</script>
+</body>
+</html>
