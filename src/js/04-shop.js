@@ -66,7 +66,19 @@ const rankName=r=>{let n=RANKS[0][1];RANKS.forEach(x=>{if(r>=x[0])n=x[1]});retur
 function wealth(){const s=SH();return s.money+s.coll.reduce((a,i)=>a+(i.v||0),0)+s.bench.reduce((a,i)=>a+(i.p||0),0)}
 function venueOpen(v){const s=SH();return v.r?s.rep>=v.r:wealth()>=v.w}
 function estOf(i){const b=VAL[i.t];if(typeof b!=='number')return 0;const lv=ITEM_BY_ID[i.t];return nice(b*(i.mo>=0?MOTIFS[i.mo].m:1)*((MARKS[lv.cat]||MARKS.ci)[i.mk]||['',1])[1]*PROV[i.pv][1])}
-const qF=se=>se==='妙手'?1:se==='良工'?.8:.55;
+const qF=se=>se==='妙手'?1:se==='良工'?.8:se==='快修'?.6:.55;
+// ---------- 2.1：入窑/装裱等待、开窑运气、每日委托、明日早市 ----------
+const KILN={ci:['入窑复烧','开窑','窑中'],tong:['做旧养护','出缸','养护中'],hua:['装裱晾干','揭裱','晾裱中'],shu:['托裱晾干','揭裱','晾裱中']};
+const kilnOf=i=>KILN[ITEM_BY_ID[i.t].cat]||KILN.ci;
+const KDUR=t=>t===1?15*60e3:t===2?2*3600e3:8*3600e3;
+const LUCK=[[.70,1],[.20,1.2],[.08,1.5],[.02,3]];
+const LUCKN={ci:['火候正好','釉色更润','窑变！','天成之品'],tong:['皮壳如旧','皮壳更熟','包浆天成','宝光内蕴'],hua:['裱工妥帖','裱工精良','神采焕然','如新出笔'],shu:['平整如初','纸色温润','墨光焕发','宛若初印']};
+const fmtDur=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),h=(s/3600)|0,m=((s%3600)/60)|0,x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const durTxt=ms=>ms>=3600e3?Math.round(ms/3600e3)+' 小时':Math.max(1,Math.round(ms/60e3))+' 分钟';
+const rushCost=i=>Math.max(20,nice(i.v*.1));
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms||12)}catch(e){}};
+const msToMidnight=()=>{const d=bjNow();return 86400e3-((d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds())*1000+d.getUTCMilliseconds())};
+const kilnReady=()=>SH().coll.filter(i=>i.kz&&i.kz<=Date.now()).length;
 // 生成一件
 function mkInst(t,o){const s=SH(),lv=ITEM_BY_ID[t],r=mulberry32((Date.now()%1e9)+s.uid*7919);const i={u:s.uid++,t,s:1000+((r()*8e5)|0),c:(r()*4)|0,mo:-1,mk:0,pv:0,a:0,k:'lot',p:0};
   if(lv.cat==='ci'&&lv.bands&&MOTIF_RE.test(lv.name)&&lv.bands.some(b=>['cz','zz','yz','hs'].indexOf(b[0])>=0)&&r()<.7)i.mo=(r()*MOTIFS.length)|0;
@@ -80,38 +92,86 @@ function instLv(i){const base=ITEM_BY_ID[i.t];if(!base.glaze)base.glaze=solveMix
   return lv}
 function lotName(i){return instLv(i).name}
 function lotTags(i){const lv=ITEM_BY_ID[i.t],mk=(MARKS[lv.cat]||MARKS.ci)[i.mk];return[CONDS[i.c].n,mk&&i.mk>0?mk[0]:'',PROV[i.pv][0]].filter(Boolean)}
-function genLot(v){const s=SH();const pool=ITEMS.filter(l=>tierOf(l.id)===v.tier&&(v.tier!=='M'&&v.tier!=='G'?true:true));const r=mulberry32((Date.now()%1e9)+s.uid*131);const t=pool[(r()*pool.length)|0].id;
+function genLot(v,opt){opt=opt||{};const s=SH();const pool=opt.pool||ITEMS.filter(l=>tierOf(l.id)===v.tier);const r=mulberry32((Date.now()%1e9)+s.uid*131);const t=opt.t||pool[(r()*pool.length)|0].id;
   if(v.tier==='M'||v.tier==='G'){const i=mkInst(t,{k:'com'});i.c=1+((r()*3)|0);i.fee=v.tier==='G'?nice(1500+r()*1500):nice(150+r()*350);i.rep=v.tier==='G'?80:20;i.v0=v.k;return i}
-  const i=mkInst(t);const x=r();i.a=x<v.auth[0]?0:x<v.auth[0]+v.auth[1]?1:2;const est=estOf(i);
-  let p=est*CONDS[i.c].f*(.85+r()*.3);if(i.a===0&&r()<.12){p*=.35;i.jl=1}i.p=nice(p);
+  const i=mkInst(t,opt.inst);const au=opt.auth||v.auth;const x=r();i.a=opt.a!=null?opt.a:x<au[0]?0:x<au[0]+au[1]?1:2;const est=estOf(i);
+  let p=est*CONDS[i.c].f*(.85+r()*.3);if(opt.price!=null){p=est*opt.price;i.jl=1}else if(i.a===0&&r()<.12){p*=.35;i.jl=1}if(opt.disc)p*=opt.disc;i.p=nice(p);
   const G=CLUE[grpOf(ITEM_BY_ID[t])];const pick=(arr,n,kind,used)=>{const out=[];const idx=arr.map((_,k)=>k).sort(()=>r()-.5);for(const k of idx){if(out.length>=n)break;out.push([kind,k])}return out};
   i.cl=(i.a===0?pick(G.t,3,'t'):i.a===1?pick(G.t,2,'t').concat(pick(G.o,1,'o')):pick(G.t,1,'t').concat(pick(G.n,2,'n'))).sort(()=>r()-.5);
   i.say=v.say[(r()*v.say.length)|0];i.v0=v.k;return i}
-function stockMarket(full){const s=SH(),today=dayKey();if(s.day!==today){s.day=today;full=true}
-  VENUES.forEach(v=>{if(!venueOpen(v)&&!full)return;const n=v.tier==='G'?1:v.tier==='M'?2:4;if(full||!s.lots[v.k])s.lots[v.k]=[];const L=s.lots[v.k];while(L.length<n)L.push(genLot(v))});save()}
+function stockMarket(full){const s=SH(),today=dayKey();let newDay=false;if(s.day!==today){s.day=today;full=true;newDay=true}
+  VENUES.forEach(v=>{if(!venueOpen(v)&&!full)return;const n=v.tier==='G'?1:v.tier==='M'?2:4;if(full||!s.lots[v.k])s.lots[v.k]=[];const L=s.lots[v.k];while(L.length<n)L.push(genLot(v))});
+  if(newDay&&s.nx){const f=s.nx;const vk=VENUES.some(v=>v.k===f.v0&&venueOpen(v))?f.v0:'tan';f.v0=vk;(s.lots[vk]=s.lots[vk]||[]).unshift(f);s.nx=null;if(!s.venue||s.venue==='tan')s.venue=vk}
+  if(!s.nx)s.nx=genFeat();
+  if(!s.dq||s.dq.day!==today)genQuests();save()}
+// 明日早市名品：在已解锁的最高一级货源出现，更可能是真品，要价七折
+function genFeat(){const tv=VENUES.filter(v=>typeof v.tier==='number'&&venueOpen(v));const v=tv[tv.length-1]||VENUES[0];
+  const up=VENUES[VENUES.indexOf(v)+1];const pool=ITEMS.filter(l=>tierOf(l.id)===v.tier||(up&&typeof up.tier==='number'&&tierOf(l.id)===up.tier&&VAL[l.id]<=(v.tier===1?1200:12000)));
+  const i=genLot(v,{pool,auth:[.8,.12,.08],disc:.7});i.ft=1;i.say='早市名品，行家都盯着';return i}
+// 每日三件委托
+function genQuests(){const s=SH();const r=mulberry32((Date.now()%1e9)+s.uid*977);const pool=ITEMS.filter(l=>{const t=tierOf(l.id);return t===1||t===2});const L=[];
+  for(let k=0;k<3;k++){const lv=pool[(r()*pool.length)|0];const t=tierOf(lv.id);const i=mkInst(lv.id,{k:'com',a:0});i.c=(r()*3)|0;
+    i.fee=t===1?nice(60+r()*60):nice(160+r()*160);i.rep=t===1?2:3;const cl=CLI[lv.cat][(r()*CLI[lv.cat].length)|0];i.from=cl[0];i.story=cl[1].replace('{n}',lotName(i));i.dq=1;i.v0='dq';i.qs=0;L.push(i)}
+  s.dq={day:dayKey(),list:L,n:0,got:0}}
+const DQ_BONUS={m:200,rep:5};
 let WT=0;function pushWealth(){clearTimeout(WT);WT=setTimeout(async()=>{try{await rankCall('submitScore',{board:2,score:Math.round(wealth())});Object.keys(RANKC).forEach(k=>delete RANKC[k])}catch(e){}},2500)}
 function initShop(){const fresh=!SV.shop;const s=SH();
   if(fresh){const b=ITEM_BY_ID.bowl;const i=mkInst('bowl',{k:'com',c:0,a:0,mo:-1,mk:0,pv:0});i.fee=50;i.rep=3;i.story=b.story;i.from=b.from;s.bench.push(i);s.tab='bench';
     setTimeout(()=>toast('林奶奶送来一只摔碎的碗<br>去「工作台」开修吧',3200),600)}
   stockMarket(false);
-  if(!$('mShop')){document.body.insertAdjacentHTML('beforeend','<div class="modal hidden" id="mShop"><div class="sheet shopm"><div id="shopBody"></div><div class="btns" id="shopBtns"></div></div></div>');$('mShop').addEventListener('click',e=>{if(e.target.id==='mShop')closeShop()})}}
-const closeShop=()=>$('mShop').classList.add('hidden');
-function shopModal(html,btns){$('shopBody').innerHTML=html;const bb=$('shopBtns');bb.innerHTML='';btns.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='bt '+(cls||'');b.textContent=t;b.onclick=fn||closeShop;bb.appendChild(b)});$('mShop').classList.remove('hidden');$('shopBody').scrollTop=0}
+  // 新手第一单：地摊上一件被摊主看走眼的好东西，修好能翻十几倍
+  if(fresh){const pool=['xing','yingqing','jiaotai','sancai','yaozhou'];const t=pool[(Math.random()*pool.length)|0];
+    const i=genLot(VENUES[0],{t,a:0,price:.06,inst:{c:0,mk:0,pv:0,mo:-1}});i.say='摊主不识货，当普通碗碟在卖';i.nb=1;(s.lots.tan=s.lots.tan||[]).unshift(i);s.tut=1;save()}
+  if(!$('mShop')){document.body.insertAdjacentHTML('beforeend','<div class="modal hidden" id="mShop"><div class="sheet shopm"><div id="shopBody"></div><div class="btns" id="shopBtns"></div></div></div>');$('mShop').addEventListener('click',e=>{if(e.target.id==='mShop')closeShop()})}
+  if(!TICK)TICK=setInterval(tickTimers,1000)}
+let CLOSE_T=0,TICK=0;
+function closeShop(){const m=$('mShop');if(!m||m.classList.contains('hidden'))return;m.classList.add('closing');clearTimeout(CLOSE_T);CLOSE_T=setTimeout(()=>{m.classList.add('hidden');m.classList.remove('closing')},170)}
+function shopModal(html,btns){clearTimeout(CLOSE_T);const m=$('mShop');m.classList.remove('closing');$('shopBody').innerHTML=html;const bb=$('shopBtns');bb.innerHTML='';btns.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='bt '+(cls||'');b.textContent=t;b.onclick=fn||closeShop;bb.appendChild(b)});m.classList.remove('hidden');$('shopBody').scrollTop=0}
+// 每秒刷新所有倒计时
+function tickTimers(){const now=Date.now();document.querySelectorAll('[data-kz]').forEach(el=>{const left=+el.getAttribute('data-kz')-now;const k=el.getAttribute('data-k')||'';
+    if(left<=0){if(!el.classList.contains('ready')){el.classList.add('ready');el.innerHTML=`可${k}`;const b=$('mtabs');if(b&&SH().tab!=='coll')renderTabs()}}else el.innerHTML=(el.getAttribute('data-p')||'')+fmtDur(left)});
+  document.querySelectorAll('[data-mid]').forEach(el=>el.textContent=fmtDur(msToMidnight()));
+  if(SV.shop&&SV.shop.day&&SV.shop.day!==dayKey()&&!$('sShelf').classList.contains('hidden')&&$('mShop').classList.contains('hidden')){stockMarket(false);renderShelf();toast('新的一天，早市开张了')}}
 
 // ---------- 主界面 ----------
 const MTABS=[['market','市场'],['bench','工作台'],['coll','藏馆'],['codex','图鉴'],['up','工坊']];
+let LAST_TAB='',WAL=null,IND=null,GREETED=false;
+function countUp(el,from,to,fmt){if(from===to||from==null){el.textContent=fmt(to);return}el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');const t0=performance.now(),d=650;
+  const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function renderWallet(){const s=SH(),w=wealth(),now={m:s.money,r:s.rep,w};const box=$('wallet');
+  if(!box.querySelector('[data-w]'))box.innerHTML=`<div><b data-w="m"></b><span>银两</span></div><div><b data-w="r"></b><span id="wRank"></span></div><div><b data-w="w"></b><span>身家</span></div>`;
+  const P=WAL||{};countUp(box.querySelector('[data-w="m"]'),P.m,now.m,fmtM);countUp(box.querySelector('[data-w="r"]'),P.r,now.r,v=>String(Math.round(v)));countUp(box.querySelector('[data-w="w"]'),P.w,now.w,fmtM);
+  $('wRank').textContent='声望 · '+rankName(s.rep);WAL=now}
+function renderTabs(){const s=SH(),kr=kilnReady();const q=s.dq?s.dq.list.filter(x=>!x.qs).length:0;
+  const badge={bench:s.bench.length,coll:kr,market:q};
+  $('mtabs').innerHTML=MTABS.map(([k,n])=>`<button data-k="${k}" class="${s.tab===k?'on':''}">${n}${badge[k]?`<i class="${k==='coll'?'hot':''}">${badge[k]}</i>`:''}</button>`).join('')+'<span class="ind"></span>';
+  $('mtabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.getAttribute('data-k');if(k===s.tab)return;s.tab=k;save();renderShelf();qin(SCALE[5],0,1,.05)});
+  const on=$('mtabs').querySelector('button.on'),ind=$('mtabs').querySelector('.ind');if(!on)return;const to={x:on.offsetLeft+on.offsetWidth*.22,w:on.offsetWidth*.56};
+  if(IND){ind.style.transition='none';ind.style.transform=`translateX(${IND.x}px)`;ind.style.width=IND.w+'px';void ind.offsetWidth;ind.style.transition=''}
+  ind.style.transform=`translateX(${to.x}px)`;ind.style.width=to.w+'px';IND=to}
 function renderShelf(){
   try{renderDaily()}catch(e){console.log(e)}initShop();const s=SH();
-  const w=wealth();$('wallet').innerHTML=`<div><b>${fmtM(s.money)}</b><span>银两</span></div><div><b>${s.rep}</b><span>声望 · ${rankName(s.rep)}</span></div><div><b>${fmtM(w)}</b><span>身家</span></div>`;
-  $('mtabs').innerHTML=MTABS.map(([k,n])=>`<button data-k="${k}" class="${s.tab===k?'on':''}">${n}${k==='bench'&&s.bench.length?`<i>${s.bench.length}</i>`:''}</button>`).join('');
-  $('mtabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{s.tab=b.getAttribute('data-k');save();renderShelf();qin(SCALE[5],0,1,.05)});
+  renderWallet();renderTabs();
   const n=ITEMS.filter(l=>SV.done[l.id]).length;$('shelfSub').textContent=`图鉴 ${n} / ${ITEMS.length} · ${rankName(s.rep)}`;
   const hub=$('hub');hub.innerHTML='';thumbQ=[];$('shelfNote').innerHTML='';
-  ({market:renderMarket,bench:renderBench,coll:renderColl,codex:renderCodexView,up:renderUp})[s.tab]();pumpThumbs()}
-function lotCard(i,btn,fn,sub){const el=document.createElement('div');el.className='lot';const cv=document.createElement('canvas');el.appendChild(cv);
-  el.insertAdjacentHTML('beforeend',`<div class="li"><b>${lotName(i)}</b><span>${ITEM_BY_ID[i.t].era} · ${lotTags(i).join(' · ')}</span>${sub}</div><button class="bt ${btn[1]||''}">${btn[0]}</button>`);
-  el.querySelector('button').onclick=e=>{e.stopPropagation();fn()};el.onclick=fn;$('hub').appendChild(el);thumbQ.push([cv,instLv(i),i.st==='done',true]);return el}
+  if(LAST_TAB!==s.tab){hub.classList.remove('in');void hub.offsetWidth;hub.classList.add('in');LAST_TAB=s.tab}
+  ({market:renderMarket,bench:renderBench,coll:renderColl,codex:renderCodexView,up:renderUp})[s.tab]();pumpThumbs();
+  if(!GREETED){GREETED=true;const kr=kilnReady();if(kr)setTimeout(()=>toast(`${kr} 件文物可以${kilnOf(s.coll.find(i=>i.kz&&i.kz<=Date.now()))[1]}了<br>去「藏馆」看看`,2600),700)}}
+function lotCard(i,btn,fn,sub,extra){const el=document.createElement('div');el.className='lot'+(i.ft?' feat':'')+(i.nb?' feat':'');const cv=document.createElement('canvas');el.appendChild(cv);
+  el.insertAdjacentHTML('beforeend',`${i.ft||i.nb?`<span class="ribbon">${i.nb?'有点意思':'早市名品'}</span>`:''}<div class="li"><b>${lotName(i)}</b><span>${ITEM_BY_ID[i.t].era} · ${lotTags(i).join(' · ')}</span>${sub}</div><div class="lbtn"><button class="bt ${btn[1]||''}">${btn[0]}</button>${extra?`<button class="bt sm">${extra[0]}</button>`:''}</div>`);
+  const bs=el.querySelectorAll('.lbtn button');bs[0].onclick=e=>{e.stopPropagation();fn()};if(extra)bs[1].onclick=e=>{e.stopPropagation();extra[1]()};el.onclick=fn;$('hub').appendChild(el);thumbQ.push([cv,instLv(i),i.st==='done',true]);return el}
+function questBox(){const s=SH();if(!s.dq)return;const d=s.dq;const box=document.createElement('div');box.className='quest';
+  box.innerHTML=`<div class="qh"><b>今日委托</b><span>${d.n}/3</span><em>${d.got?'今日奖励已领取':`全部完成再得 ${DQ_BONUS.m} 两 · 声望 +${DQ_BONUS.rep}`}</em></div><div class="qbar"><div style="width:${d.n/3*100}%"></div></div>`;
+  d.list.forEach(i=>{const row=document.createElement('div');row.className='qrow'+(i.qs===2?' done':'');const cv=document.createElement('canvas');row.appendChild(cv);
+    row.insertAdjacentHTML('beforeend',`<div class="qi"><b>${lotName(i)}</b><span>${i.from}</span></div><em>${fmtM(i.fee)} 两</em><button class="bt ${i.qs?'':'pri'} sm">${i.qs===2?'已完成':i.qs===1?'在台上':'接下'}</button>`);
+    row.onclick=()=>{if(i.qs===2)return;if(i.qs===1){s.tab='bench';renderShelf();return}openLot(i)};box.appendChild(row);thumbQ.push([cv,instLv(i),i.qs===2,true])});
+  $('hub').appendChild(box)}
+function nextBox(){const s=SH(),i=s.nx;if(!i)return;const lv=ITEM_BY_ID[i.t],v=VENUES.find(x=>x.k===i.v0)||VENUES[0];const nm=lotName(i);
+  const el=document.createElement('div');el.className='nextc';const cv=document.createElement('canvas');el.appendChild(cv);
+  el.insertAdjacentHTML('beforeend',`<div class="ni"><div class="tg">明日早市 · ${v.n}</div><b>${nm.slice(0,2)}<i>${'·'.repeat(Math.max(2,Math.min(5,nm.length-2)))}</i></b><span>${lv.era} · ${CATN[lv.cat]} · 估值约 <em>${fmtM(estOf(i))}</em> 两</span><span class="cd">开市倒计时 <i data-mid>${fmtDur(msToMidnight())}</i></span></div>`);
+  el.onclick=()=>toast('明早零点开市<br>名品更可能是真货，要价七折',2400);$('hub').appendChild(el);thumbQ.push([cv,instLv(i),false,false])}
 function renderMarket(){const s=SH();if(!venueOpen(VENUES.find(v=>v.k===s.venue)))s.venue='tan';
+  questBox();nextBox();
   const ch=document.createElement('div');ch.className='chips2';VENUES.forEach(v=>{const o=venueOpen(v);const b=document.createElement('button');b.className='chip'+(s.venue===v.k?' on':'')+(o?'':' off');b.textContent=(o?'':'🔒')+v.n;
     b.onclick=()=>{if(!o){toast(v.r?`声望达到 ${v.r} 解锁「${v.n}」<br>捐赠文物、完成委托可得声望`:`身家达到 ${fmtM(v.w)} 两解锁「${v.n}」`);return}s.venue=v.k;renderShelf()};ch.appendChild(b)});$('hub').appendChild(ch);
   const v=VENUES.find(x=>x.k===s.venue);stockMarket(false);const L=s.lots[v.k]||[];
@@ -122,24 +182,49 @@ function renderMarket(){const s=SH();if(!venueOpen(VENUES.find(v=>v.k===s.venue)
 function clueHTML(i){const G=CLUE[grpOf(ITEM_BY_ID[i.t])];const lens=SH().up.lens;let flagged=false;
   return '<ul class="clues">'+i.cl.map(([k,x])=>{let sus=false;if(lens&&k!=='t'&&!flagged){sus=true;flagged=true}return`<li class="${sus?'sus':''}">${G[k][x]}${sus?'<i>🔍 可疑</i>':''}</li>`}).join('')+'</ul>'}
 function openLot(i){const lv=ITEM_BY_ID[i.t],s=SH();const big=`<canvas class="lotbig" id="lotC"></canvas>`;
-  if(i.k==='com'){shopModal(`${big}<h3>${lotName(i)}</h3><div class="from">${lv.era} · ${lv.place}</div><div class="body2">${(i.story||lv.story).replace(/<[^>]+>/g,'')}</div><div class="kv"><span>${lotTags(i).join(' · ')}</span><span>馆藏级 · 不可买卖</span></div><div class="kv"><span>酬金</span><b>${fmtM(i.fee)} 两 · 声望 +${i.rep}</b></div><p class="hint2">博物馆要求「修旧如旧」。用金缮，声望只得一半。</p>`,
-    [['改日再说'],['接下委托','pri',()=>{s.lots[i.v0]=(s.lots[i.v0]||[]).filter(x=>x.u!==i.u);i.k='com';s.bench.push(i);save();closeShop();toast('已放上工作台');s.tab='bench';renderShelf()}]])}
+  if(i.k==='com'){shopModal(`${big}<h3>${lotName(i)}</h3><div class="from">${i.dq?i.from:lv.era+' · '+lv.place}</div><div class="body2">${(i.story||lv.story).replace(/<[^>]+>/g,'')}</div><div class="kv"><span>${lotTags(i).join(' · ')}</span><span>${i.dq?lv.era+' · '+lv.place:'馆藏级 · 不可买卖'}</span></div><div class="kv"><span>酬金</span><b>${fmtM(i.fee)} 两 · 声望 +${i.rep}</b></div><p class="hint2">${i.dq?'委托只付酬金，修好物归原主。':'博物馆要求「修旧如旧」。用金缮，声望只得一半。'}</p>`,
+    [['改日再说'],['接下委托','pri',()=>{if(i.dq){const q=s.dq&&s.dq.list.find(x=>x.u===i.u);if(q)q.qs=1;const c=JSON.parse(JSON.stringify(i));s.bench.push(c)}else{s.lots[i.v0]=(s.lots[i.v0]||[]).filter(x=>x.u!==i.u);i.k='com';s.bench.push(i)}save();closeShop();buzz();toast('已放上工作台');s.tab='bench';renderShelf()}]])}
   else{const est=estOf(i);shopModal(`${big}<h3>${lotName(i)}</h3><div class="from">${lv.era} · ${lv.place} · ${i.say}</div><div class="kv"><span>${lotTags(i).join(' · ')}</span><span>碎片 ${instLv(i).pieces} 片${instLv(i).missing?'，有缺':''}</span></div>
     <div class="sect">鉴定 · 你看到的</div>${clueHTML(i)}<div class="kv"><span>若为真品，修好约值</span><b>${fmtM(est)} 两</b></div><div class="kv big"><span>要价</span><b>${fmtM(i.p)} 两</b></div><p class="hint2">读一读每条线索：真品特征越多越可靠。拿不准，可以去「图鉴」翻翻这一类的鉴定要点。</p>`,
     [['不要了'],[`买下 · ${fmtM(i.p)} 两`,'zhu',()=>buyLot(i)]])}
   requestAnimationFrame(()=>{const c=$('lotC');if(c)thumb3(c,instLv(i),false,true)})}
-function buyLot(i){const s=SH();if(s.money<i.p){toast('银两不够');return}s.money-=i.p;s.lots[i.v0]=(s.lots[i.v0]||[]).filter(x=>x.u!==i.u);i.k='own';s.bench.push(i);s.st.buy++;save();pushWealth();closeShop();ding();toast('收下了，放在工作台');s.tab='bench';renderShelf()}
+function buyLot(i){const s=SH();if(s.money<i.p){toast('银两不够');return}s.money-=i.p;s.lots[i.v0]=(s.lots[i.v0]||[]).filter(x=>x.u!==i.u);i.k='own';s.bench.push(i);s.st.buy++;save();pushWealth();closeShop();ding();buzz();toast(i.nb?'好眼力！<br>修好看看它到底值多少':'收下了，放在工作台',i.nb?2600:0);s.tab='bench';renderShelf()}
 function renderBench(){const s=SH();if(!s.bench.length){$('hub').insertAdjacentHTML('beforeend','<div class="empty">工作台空着。去「市场」收一件残器吧。</div>');return}
-  s.bench.forEach(i=>lotCard(i,['开修','zhu'],()=>startShop(i),i.k==='com'?`<em>委托 · 酬金 ${fmtM(i.fee)} 两</em>`:`<em>收价 ${fmtM(i.p)} 两</em>`));
-  $('shelfNote').innerHTML='修复品级越高，成交价越高<br>妙手 100% · 良工 80% · 尚可 55%'}
+  s.bench.forEach(i=>lotCard(i,['开修','zhu'],()=>startShop(i),i.k==='com'?`<em>${i.dq?i.from.split(' · ').pop()+'的委托':'委托'} · 酬金 ${fmtM(i.fee)} 两</em>`:`<em>收价 ${fmtM(i.p)} 两</em>`,i.k==='com'?null:['快修',()=>quickAsk(i)]));
+  $('shelfNote').innerHTML='修复品级越高，成交价越高<br>妙手 100% · 良工 80% · 快修 60%'}
+function quickAsk(i){const lv=instLv(i);shopModal(`<canvas class="lotbig" id="lotC"></canvas><h3>快修</h3><div class="from">${lotName(i)}</div><p class="body2">交给伙计按部就班修好，省时省力，但品相只算「快修」，估价按六成计。<br>值钱的东西，还是亲手精修划算。</p>`,
+  [['我自己修','',()=>startShop(i)],['交给伙计','zhu',()=>{const d=finishInst(i,60,'快修','n');closeShop();buzz();save();renderShelf();if(d)setTimeout(()=>kilnPrompt(d.i),200)}]]);
+  requestAnimationFrame(()=>{const c=$('lotC');if(c)thumb3(c,lv,false,true)})}
 function startShop(i){closeShop();const lv=instLv(i);go($('sShelf'),$('sGame'),()=>startLevel(lv,{kind:'shop',u:i.u}))}
 function renderColl(){const s=SH();const tot=s.coll.reduce((a,i)=>a+(i.v||0),0);$('hub').insertAdjacentHTML('beforeend',`<div class="vstat">藏馆 ${s.coll.length} 件 · 总值 <b>${fmtM(tot)}</b> 两</div>`);
   if(!s.coll.length){$('hub').insertAdjacentHTML('beforeend','<div class="empty">修好的东西会先放在这里，可以随时出售或捐赠。</div>');return}
   const g=document.createElement('div');g.className='cgrid';$('hub').appendChild(g);
-  s.coll.slice().reverse().forEach(i=>{const el=document.createElement('div');el.className='cn';const cv=document.createElement('canvas');el.appendChild(cv);
-    el.insertAdjacentHTML('beforeend',`<div class="nm">${lotName(i)}</div><div class="er">${i.a?AUTHN[i.a]+' · ':''}${fmtM(i.v)} 两</div>`);if(i.se){const sc=document.createElement('canvas');sc.className='mini';sc.width=sc.height=60;drawSeal(sc.getContext('2d'),30,30,46,i.se,'zhu',-.1);el.appendChild(sc)}
-    el.onclick=()=>dealModal(i);g.appendChild(el);thumbQ.push([cv,instLv(i),true,true])});
-  $('shelfNote').innerHTML='出售换银两，捐赠换声望<br>声望能解锁博物馆委托和国宝修复'}
+  const now=Date.now();const list=s.coll.slice().reverse().sort((a,b)=>(b.kz&&b.kz<=now?1:0)-(a.kz&&a.kz<=now?1:0));
+  list.forEach(i=>{const el=document.createElement('div');el.className='cn'+(i.kz?' kiln':'')+(i.lk>1?' lucky':'');const cv=document.createElement('canvas');el.appendChild(cv);const K=kilnOf(i);
+    el.insertAdjacentHTML('beforeend',`<div class="nm">${lotName(i)}</div><div class="er">${i.a?AUTHN[i.a]+' · ':''}${i.kz?'约 ':''}${fmtM(i.v)} 两</div>${i.kz?`<div class="kz${i.kz<=now?' ready':''}" data-kz="${i.kz}" data-k="${K[1]}" data-p="${K[2]} ">${i.kz<=now?'可'+K[1]:K[2]+' '+fmtDur(i.kz-now)}</div>`:''}`);
+    if(i.se&&!i.kz){const sc=document.createElement('canvas');sc.className='mini';sc.width=sc.height=60;drawSeal(sc.getContext('2d'),30,30,46,i.se,'zhu',-.1);el.appendChild(sc)}
+    el.onclick=()=>i.kz?kilnModal(i):dealModal(i);g.appendChild(el);thumbQ.push([cv,instLv(i),true,true])});
+  $('shelfNote').innerHTML='修好的东西要先'+'入窑/装裱，到时间再来揭晓成色<br>出售换银两，捐赠换声望'}
+// ---------- 入窑 · 开窑 ----------
+function kilnModal(i){const K=kilnOf(i),now=Date.now(),ready=i.kz<=now;
+  if(ready){openKiln(i);return}
+  shopModal(`<div class="kwrap"><canvas class="lotbig dim" id="lotC"></canvas><div class="kcover"><b>${K[2]}</b><span data-kz="${i.kz}" data-k="${K[1]}">${fmtDur(i.kz-now)}</span></div></div><h3>${lotName(i)}</h3><div class="from">${K[0]} · 到时间回来${K[1]}，揭晓最终成色</div>
+    <div class="kv"><span>目前预估</span><b>约 ${fmtM(i.v)} 两</b></div><p class="hint2">运气好会出「${LUCKN[ITEM_BY_ID[i.t].cat][2]}」，估价翻一倍半；极少数能成「${LUCKN[ITEM_BY_ID[i.t].cat][3]}」，翻三倍。</p>`,
+    [['等等再来'],[`急售 · ${fmtM(nice(i.v*.7))} 两`,'',()=>{quickSell(i);closeShop();renderShelf()}],[`加急 · ${fmtM(rushCost(i))} 两`,'zhu',()=>{const s=SH(),c=rushCost(i);if(s.money<c)return toast('银两不够');s.money-=c;i.kz=Date.now();save();openKiln(i)}]]);
+  requestAnimationFrame(()=>{const c=$('lotC');if(c)thumb3(c,instLv(i),true,true)})}
+function quickSell(i){const s=SH();const v=nice(i.v*.7);s.money+=v;s.st.sell++;s.st.earn+=v-(i.p||0);s.coll=s.coll.filter(x=>x.u!==i.u);save();pushWealth();ding();buzz();toast(`急售成交，进账 ${fmtM(v)} 两`)}
+function openKiln(i){const s=SH();const lv=ITEM_BY_ID[i.t];let k=0;if(i.nb)k=1;else if(!i.a){const x=Math.random();let acc=0;for(let j=0;j<LUCK.length;j++){acc+=LUCK[j][0];if(x<acc){k=j;break}}}
+  const base=i.v;i.v=nice(base*LUCK[k][1]);i.lk=k;delete i.kz;save();pushWealth();const K=kilnOf(i),nm=LUCKN[lv.cat][k];
+  shopModal(`<div class="kwrap rev ${k>=2?'gold':k?'good':''}"><canvas class="lotbig" id="lotC"></canvas><div class="burst"></div><div class="lkt">${nm}</div></div><h3>${lotName(i)}</h3><div class="from">${lv.era} · ${lv.place} · ${AUTHN[i.a]}</div>
+    <div class="bigv"><span>${K[1]}定价</span><b id="kV">${fmtM(base)}</b><em>两</em>${k?`<i>×${LUCK[k][1]}</i>`:''}</div>${dealRatio(i)}`,
+    [['先留着','',()=>{closeShop();renderShelf()}],[`捐赠 · 声望+${repOf(i)}`,'',()=>{donateIt(i);closeShop();renderShelf()}],[`出售 · ${fmtM(i.v)} 两`,'zhu',()=>{sellIt(i);closeShop();renderShelf()}]]);
+  requestAnimationFrame(()=>{const c=$('lotC');if(c)thumb3(c,instLv(i),true,true);setTimeout(()=>{countUp($('kV'),base,i.v,fmtM)},350)});
+  if(k>=2){shimmer();buzz([20,40,30])}else{ding();buzz()}}
+function kilnPrompt(i){const K=kilnOf(i),left=i.kz-Date.now();
+  shopModal(`<canvas class="lotbig" id="lotC"></canvas><h3>${lotName(i)}</h3><div class="from">「${i.se}」· ${AUTHN[i.a]}</div>${dealTable(i)}<p class="hint2">已${K[0]}，${durTxt(left)}后可以${K[1]}，那时才揭晓最终成色。等不及，也可以按七成价急售。</p>`,
+    [['好，晚点来',''],[`急售 · ${fmtM(nice(i.v*.7))} 两`,'',()=>{quickSell(i);closeShop();renderShelf()}]]);
+  requestAnimationFrame(()=>{const c=$('lotC');if(c)thumb3(c,instLv(i),true,true)})}
+function dealRatio(i){if(!i.p)return'';const ratio=i.v/i.p;return`<div class="ratio ${ratio>=1?'up':'down'}">收价 ${fmtM(i.p)} 两 → ${ratio>=1?'翻了 '+(ratio>=10?Math.round(ratio):ratio.toFixed(1))+' 倍':'亏了 '+fmtM(i.p-i.v)+' 两'}</div>`}
 function repOf(i){return Math.max(1,Math.ceil(i.v/150))}
 function sellIt(i){const s=SH();s.money+=i.v;s.st.sell++;s.st.earn+=i.v-(i.p||0);s.coll=s.coll.filter(x=>x.u!==i.u);save();pushWealth();ding();toast(`成交，进账 ${fmtM(i.v)} 两`)}
 function donateIt(i){const s=SH();const r=repOf(i);s.rep+=r;s.st.don++;s.coll=s.coll.filter(x=>x.u!==i.u);save();pushWealth();shimmer();toast(`捐给了博物馆<br>声望 +${r}`)}
@@ -149,22 +234,28 @@ function dealModal(i){const lv=ITEM_BY_ID[i.t];shopModal(`<canvas class="lotbig"
 function dealTable(i){const lv=ITEM_BY_ID[i.t],est=estOf(i),mk=(MARKS[lv.cat]||MARKS.ci)[i.mk];const rows=[['品类基准',fmtM(VAL[i.t])+' 两']];
   if(i.mo>=0)rows.push(['纹饰 · '+MOTIFS[i.mo].n,'×'+MOTIFS[i.mo].m]);if(i.mk>0)rows.push(['款识 · '+mk[0],'×'+mk[1]]);if(i.pv>0)rows.push(['来历 · '+PROV[i.pv][0],'×'+PROV[i.pv][1]]);
   rows.push(['真伪 · '+AUTHN[i.a],'×'+AUTHF[i.a]]);rows.push(['修复 · '+(i.se||''),'×'+qF(i.se)]);if(i.md==='gold'&&lv.cat==='ci')rows.push(['金缮','×0.9']);
-  const ratio=i.p?i.v/i.p:0;return `<div class="dtab">${rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}<div class="tot"><span>估价</span><b>${fmtM(i.v)} 两</b></div></div>${i.p?`<div class="ratio ${ratio>=1?'up':'down'}">收价 ${fmtM(i.p)} 两 → ${ratio>=1?'翻了 '+(ratio>=10?Math.round(ratio):ratio.toFixed(1))+' 倍':'亏了 '+fmtM(i.p-i.v)+' 两'}</div>`:''}`}
+  const ratio=i.p?i.v/i.p:0;return `<div class="dtab">${rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}<div class="tot"><span>${i.kz?'目前预估':'估价'}</span><b>${fmtM(i.v)} 两</b></div></div>${i.p?`<div class="ratio ${ratio>=1?'up':'down'}">收价 ${fmtM(i.p)} 两 → ${ratio>=1?'翻了 '+(ratio>=10?Math.round(ratio):ratio.toFixed(1))+' 倍':'亏了 '+fmtM(i.p-i.v)+' 两'}</div>`:''}`}
 // ---------- 修复完成 ----------
-function shopFinish(total,seal,mode){const s=SH();const i=s.bench.find(x=>x.u===CTX.u);if(!i)return null;s.bench=s.bench.filter(x=>x.u!==i.u);
+function shopFinish(total,seal,mode){const s=SH();const i=s.bench.find(x=>x.u===CTX.u);if(!i)return null;return finishInst(i,total,seal,mode)}
+function finishInst(i,total,seal,mode){const s=SH();s.bench=s.bench.filter(x=>x.u!==i.u);
   i.st='done';i.sc=total;i.se=seal;i.md=mode;const lv=ITEM_BY_ID[i.t];let deal={i};
-  if(i.k==='com'){let rep=i.rep;if(mode==='gold')rep=Math.ceil(rep/2);s.money+=i.fee;s.rep+=rep;deal.com=1;deal.rep=rep;deal.fee=i.fee;
-    if(!SV.done[i.t]||total>=SV.done[i.t].score)SV.done[i.t]={score:total,seal,mode}}
-  else{i.v=nice(estOf(i)*AUTHF[i.a]*qF(seal)*(mode==='gold'&&lv.cat==='ci'?.9:1));if(i.a===0){if(!SV.done[i.t]||total>=SV.done[i.t].score)SV.done[i.t]={score:total,seal,mode}}else s.st.fake++;s.coll.push(i)}
+  const rec=()=>{const d=SV.done[i.t];if(!d||(seal!=='快修'&&(d.seal==='快修'||total>=d.score)))SV.done[i.t]={score:total,seal,mode}};
+  if(i.k==='com'){let rep=i.rep;if(mode==='gold')rep=Math.ceil(rep/2);s.money+=i.fee;s.rep+=rep;deal.com=1;deal.rep=rep;deal.fee=i.fee;rec();
+    if(i.dq){const q=s.dq&&s.dq.list.find(x=>x.u===i.u);if(q&&q.qs!==2){q.qs=2;s.dq.n++;deal.dq=s.dq.n;
+      if(s.dq.n>=3&&!s.dq.got){s.dq.got=1;s.money+=DQ_BONUS.m;s.rep+=DQ_BONUS.rep;deal.dqb=1;setTimeout(()=>toast(`今日委托全部完成！<br>奖励 ${DQ_BONUS.m} 两 · 声望 +${DQ_BONUS.rep}`,3000),2400)}}}}
+  else{i.v=nice(estOf(i)*AUTHF[i.a]*qF(seal)*(mode==='gold'&&lv.cat==='ci'?.9:1));if(i.a===0)rec();else s.st.fake++;
+    const first=!s.k1;i.kz=Date.now()+(first?60e3:KDUR(tierOf(i.t)));s.k1=1;deal.first=first;s.coll.push(i)}
+  if(s.tut===1&&deal.com&&!i.dq){s.tut=2;setTimeout(()=>toast('地摊上好像有件好东西<br>去「市场」看看',3000),2600)}
   s.tab=deal.com?'market':'coll';checkSets();stockMarket(false);save();pushWealth();return deal}
 function checkSets(){const s=SH();SETS.forEach(st=>{if(s.sets[st.n])return;if(st.ids.every(id=>SV.done[id])){s.sets[st.n]=1;if(st.rep)s.rep+=st.rep;if(st.m)s.money+=st.m;setTimeout(()=>toast(`集齐「${st.n}」！<br>${st.rep?'声望 +'+st.rep:'奖励 '+fmtM(st.m)+' 两'}`,3000),2600)}})}
 function renderDeal(f){const d=f.deal;if(!d)return;let box=$('fDeal');if(!box){$('fBanner').insertAdjacentHTML('afterend','<div class="deal" id="fDeal"></div>');box=$('fDeal')}
   $('fChallenge').style.display='none';const i=d.i;
-  if(d.com){box.innerHTML=`<div class="dhd">委托完成</div><div class="ratio up">酬金 ${fmtM(d.fee)} 两 · 声望 +${d.rep}${f.mode==='gold'?'（金缮减半）':''}</div>`;return}
+  if(d.com){box.innerHTML=`<div class="dhd">委托完成</div><div class="ratio up">酬金 ${fmtM(d.fee)} 两 · 声望 +${d.rep}${f.mode==='gold'?'（金缮减半）':''}</div>${d.dq?`<div class="qline">今日委托 ${d.dq}/3${d.dqb?` · 全部完成，再得 ${DQ_BONUS.m} 两、声望 +${DQ_BONUS.rep}`:''}</div>`:''}`;return}
   const verdict=i.a===0?`<div class="dhd">专家鉴定：<b>真品</b>${i.jl?' · 捡漏了！':''}</div>`:i.a===1?`<div class="dhd warn">专家鉴定：<b>旧仿</b> · 是后世仿制的老东西，也有一定价值</div>`:`<div class="dhd bad">专家鉴定：<b>现代仿品</b> · 打眼了……</div>`;
-  box.innerHTML=verdict+dealTable(i)+'<div class="dbtn"><button class="bt" id="dKeep">放入藏馆</button><button class="bt" id="dDon">捐赠 · 声望+'+repOf(i)+'</button><button class="bt zhu" id="dSell">出售 · '+fmtM(i.v)+' 两</button></div>';
+  const K=kilnOf(i),left=i.kz-Date.now();
+  box.innerHTML=verdict+dealTable(i)+`<div class="kline">${d.first?`第一次${K[0]}，师傅帮你看着火，<b>1 分钟</b>后就能${K[1]}`:`接下来${K[0]}，<b>${durTxt(left)}</b>后${K[1]}，揭晓最终成色`}<br><small>运气好会出「${LUCKN[ITEM_BY_ID[i.t].cat][2]}」，估价翻一倍半</small></div><div class="dbtn"><button class="bt" id="dQuick">急售 · ${fmtM(nice(i.v*.7))} 两</button><button class="bt zhu" id="dKiln">${K[0]}</button></div>`;
   const done=t=>{box.querySelector('.dbtn').innerHTML=`<div class="ratio up">${t}</div>`};
-  $('dKeep').onclick=()=>{done('已放入藏馆');toast('放进藏馆了')};$('dDon').onclick=()=>{donateIt(i);done('已捐赠给博物馆 · 声望 +'+repOf(i))};$('dSell').onclick=()=>{sellIt(i);done('已出售 · 进账 '+fmtM(i.v)+' 两')};
+  $('dKiln').onclick=()=>{done(`已${K[0]} · ${durTxt(i.kz-Date.now())}后${K[1]}`);buzz();toast(`放进藏馆了<br>到时间回来${K[1]}`)};$('dQuick').onclick=()=>{quickSell(i);done('已急售 · 进账 '+fmtM(nice(i.v*.7))+' 两')};
   if(i.a===2){$('fReply').innerHTML='这一件是现代仿品。下次看货时，留意那些“太新”的地方。<small>—— 拾遗</small>'}else if(i.a===1){$('fReply').innerHTML='是件旧仿，手艺不差，只是年代对不上。<small>—— 拾遗</small>'}}
 // ---------- 图鉴 ----------
 function renderCodexView(){const s=SH();const sets=document.createElement('div');sets.className='sets';

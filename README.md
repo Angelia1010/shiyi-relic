@@ -7,8 +7,9 @@
 - 多宝阁经济：地摊 / 古玩店 / 拍卖行 / 博物馆委托 / 国宝修复，看线索鉴定真品、旧仿、现代仿品
 - 修好后出售换银两、捐赠换声望或收进藏馆；纹饰、品相、款识、来历、真伪随机组合
 - 套组收集、图鉴（按价值排序）、工坊升级、今日一件榜和身家榜
+- 2.1：修好入窑/装裱，到时间回来开窑揭晓成色（有窑变）；每日三件委托；明日早市名品预告；快修；新手第一单必捡漏
 
-当前线上提交版本：**v2.0.1**（内容同 2.0.0）
+当前版本：**v2.1.0**（线上 v2.0.1）
 
 ## 目录
 
@@ -21,6 +22,7 @@ src/      源码（唯一需要编辑的地方）
   js/03-items.js    104 件文物数据与图鉴
   js/04-shop.js     多宝阁经济系统
   js/99-debug.js    调试钩子（#debug）
+  css/zz-polish.css 2.1 视觉精修与动效
 tools/    打包成小红书合规格式
   assemble.py       src/ → dist/game.html（单文件，可直接打开试玩）
   build.py          → dist/xhs/（无内联脚本、Chrome 61 语法）
@@ -29,7 +31,7 @@ tools/    打包成小红书合规格式
 tests/    Playwright 自动化测试
 dist/     上传包
   xhs/              index.html + main.js + style.css
-  拾遗-v2.0.0.zip   上传到小红书后台的 zip
+  拾遗-v2.1.0.zip   上传到小红书后台的 zip
 assets/   图标、封面
 ```
 
@@ -47,6 +49,7 @@ URL 加 `#debug` 可使用 `DBG` 调试钩子（如 `DBG.money(20000)`、`DBG.re
 
 ```bash
 mkdir -p out
+python3 tests/play21.py 'http://127.0.0.1:8774/index.html#debug'   # 2.1 新玩法
 python3 tests/play4.py 'http://127.0.0.1:8774/index.html#debug'   # 经济系统流程
 python3 tests/play.py  'http://127.0.0.1:8774/index.html#debug'   # 跨品类修复
 ```

@@ -346,14 +346,17 @@ function renderCodex(){
   $('shelfNote').innerHTML=`${CATN[CUR_CAT]} · 已修 ${catDone(CUR_CAT)} / ${list.length}<br>按估价从低到高排列 · 修好一件真品即点亮`;
   pumpThumbs();
 }
-function pumpThumbs(){if(thumbBusy)return;const job=thumbQ.shift();if(!job)return;thumbBusy=true;setTimeout(()=>{try{thumb3(...job)}catch(e){console.log(e)}thumbBusy=false;pumpThumbs()},16)}
+const thumbKey=(cv,lv)=>(lv.uid||lv.id)+'_'+Math.round(cv.clientWidth*DPR);
+// 已缓存的缩略图同步画出（切页不闪），未缓存的每帧画一张，不卡交互
+function pumpThumbs(){if(thumbBusy)return;let job;while((job=thumbQ[0])&&THUMB[thumbKey(job[0],job[1])]){thumbQ.shift();try{thumb3(...job)}catch(e){console.log(e)}}
+  job=thumbQ.shift();if(!job)return;thumbBusy=true;requestAnimationFrame(()=>{try{thumb3(...job)}catch(e){console.log(e)}thumbBusy=false;pumpThumbs()})}
 function thumb3(cv,lv,done,unlocked){if(!cv.isConnected)return;const W=cv.clientWidth*DPR,H=cv.clientHeight*DPR;if(W<10||H<10)return;cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const key=(lv.uid||lv.id)+'_'+Math.round(W);let A=THUMB[key];if(!A){setLook(lv);const aw=Math.min(W*.86,H*.9*lv.awF/lv.ahF);A=makeArt(lv,aw);setLook(null);THUMB[key]={c:A.c,aw:A.aw,ah:A.ah};A=THUMB[key]}
   const x0=(W-A.aw)/2,y0=H-A.ah-H*.04;g.save();g.shadowColor='rgba(60,35,15,.4)';g.shadowBlur=10*DPR;g.shadowOffsetY=4*DPR;
   if(!unlocked){g.globalAlpha=.85;g.drawImage(A.c,x0,y0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(60,45,30,.92)';g.fillRect(0,0,W,H)}
   else{g.drawImage(A.c,x0,y0);if(!done){g.shadowColor='transparent';const r=mulberry32(lv.seed);g.strokeStyle='rgba(40,30,20,.75)';g.lineWidth=1.2*DPR;
     for(let i=0;i<4;i++){g.beginPath();let x=x0+A.aw*(.2+r()*.6),y=y0+A.ah*(r()*.3);g.moveTo(x,y);for(let j=0;j<8;j++){x+=(r()-.5)*A.aw*.12;y+=A.ah*.1;g.lineTo(x,y)}g.stroke()}
-    g.globalCompositeOperation='source-atop';g.fillStyle='rgba(120,95,60,.28)';g.fillRect(0,0,W,H)}}g.restore()}
+    g.globalCompositeOperation='source-atop';g.fillStyle='rgba(120,95,60,.28)';g.fillRect(0,0,W,H)}}g.restore();if(!cv.classList.contains('drawn'))cv.classList.add('drawn')}
 function openLetter3(lv){PENDING_FN=()=>startLevel(lv,{kind:'story',id:lv.id});const done=SV.done[lv.id];
   $('lAccept').textContent=done?'再修一次':'接下委托';$('lTitle').textContent='委托函';$('lFrom').textContent=lv.from;$('lBody').textContent=lv.story;
   $('lItem').innerHTML=`<div class="arch"><b>${lv.name}</b><span>${lv.era} · ${lv.place}</span><p>${lv.intro}</p><em>碎片 ${lv.pieces} 片${lv.missing?'，缺一块':''}${lv.rot?'，需旋转':''}${done?' · 上次 '+done.score+' 分「'+done.seal+'」':''}</em></div>`;
