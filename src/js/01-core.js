@@ -18,21 +18,44 @@ function toast(t,ms){const d=document.createElement('div');d.className='toast';d
 // ================= 存档 =================
 let SV={name:'',done:{},mute:false,thumbs:{},daily:{},streak:{n:0,last:''},vault:[]};
 const SDK=()=>window.xhs&&window.xhs.miniTool;
-let BUILD=0;
-function readBV(lo){const e=lo&&lo.miniToolEnv;return Number(e&&e.buildVersion)||0}
-async function getBV(){if(BUILD)return BUILD;BUILD=readBV(window.xhs&&window.xhs.launchOptions);if(BUILD)return BUILD;const m=SDK();if(m&&typeof m.getLaunchOptions==='function'){try{BUILD=readBV(await m.getLaunchOptions())}catch(e){}}return BUILD}
-async function verOK(v){return Math.floor((await getBV())/1000)>=v}
-async function storeOK(){const m=SDK();return !!(m&&typeof m.setStorage==='function'&&typeof m.getStorage==='function'&&await verOK(9460))}
-async function loadSV(){let raw=null;
-  if(await storeOK()){try{const r=await SDK().getStorage({key:'shiyi'});raw=r&&r.data}catch(e){}}
-  else{try{raw=localStorage.getItem('shiyi_v1')}catch(e){}}
-  if(raw){try{const o=JSON.parse(raw);if(o&&typeof o==='object')SV=Object.assign(SV,o)}catch(e){}}
+// ---- 客户端版本（按官方能力清单 §3.6：逐级判空、校验格式；取不到即为“版本未知”） ----
+let BUILD=null,BUILD_DONE=false;
+function readBV(lo){const e=lo&&lo.miniToolEnv;const v=e&&e.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null}
+async function getBV(){if(BUILD_DONE)return BUILD;const x=window.xhs;let v=readBV(x&&x.launchOptions);
+  if(v===null){const m=x&&x.miniTool;if(m&&typeof m.getLaunchOptions==='function'){try{v=readBV(await m.getLaunchOptions())}catch(e){console.warn('getLaunchOptions failed; client version unknown')}}}
+  BUILD=v;BUILD_DONE=true;return BUILD}
+const clientVer=b=>Number.isSafeInteger(b)&&b>0?Math.floor(b/1000):null;
+async function verOK(v){const c=clientVer(await getBV());return c!==null&&c>=v}
+// ---- 存档（§3.7：正常业务只用容器 Storage；版本未知 / SDK 缺失 / 调用失败一律不回退浏览器存储） ----
+const STORE_MIN=9460,SKEY='shiyi',LEGACY_KEY='shiyi_v1';
+let STORE_MODE=null,SAVE_BLOCK=false,SAVE_WARNED=false;
+// container：客户端 ≥9.46 且方法齐全；legacy：明确低于 9.46 的老客户端，走兼容路径；none：其余情况，进度只在内存里
+async function storeMode(){if(STORE_MODE)return STORE_MODE;const c=clientVer(await getBV());const m=SDK();
+  if(c===null)STORE_MODE='none';else if(c<STORE_MIN)STORE_MODE='legacy';else STORE_MODE=(m&&typeof m.setStorage==='function'&&typeof m.getStorage==='function')?'container':'none';
+  return STORE_MODE}
+async function storeOK(){return (await storeMode())==='container'}
+const isEmpty=d=>d===null||d===undefined||d==='';
+function legacyRead(){try{return localStorage.getItem(LEGACY_KEY)}catch(e){return null}}
+async function containerWrite(data){try{const r=await SDK().setStorage({key:SKEY,data});return !!r&&r.errMsg==='setStorage:ok'}catch(e){return false}}
+// 旧版在“版本未知”时可能写进过 localStorage：只在容器里还没有存档时读一次，写入容器并读回核对后才算迁移完成；之后不再读写旧存储
+async function migrateLegacy(){const raw=legacyRead();if(isEmpty(raw))return null;let o;try{o=JSON.parse(raw)}catch(e){return null}if(!o||typeof o!=='object')return null;
+  const data=JSON.stringify(o);if(!await containerWrite(data))return null;
+  try{const r=await SDK().getStorage({key:SKEY});if(!r||r.data!==data)return null}catch(e){return null}
+  try{localStorage.removeItem(LEGACY_KEY)}catch(e){}return o}
+function loadFail(){SAVE_BLOCK=true;setTimeout(()=>toast('存档读取失败<br>这次的进度不会覆盖原存档',3200),1500)}
+async function loadSV(){const mode=await storeMode();let raw=null;
+  if(mode==='container'){try{const r=await SDK().getStorage({key:SKEY});raw=r?r.data:null}catch(e){loadFail();return}}
+  else if(mode==='legacy')raw=legacyRead();
+  if(!isEmpty(raw)){let o;try{o=JSON.parse(raw)}catch(e){loadFail();return}if(o&&typeof o==='object')SV=Object.assign(SV,o)}
+  else if(mode==='container'){const o=await migrateLegacy();if(o)SV=Object.assign(SV,o)}
   if(!SV.vault.length&&!Object.keys(SV.done).length)await cloudPull()}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
-async function saveNow(){const data=JSON.stringify(SV);
-  if(await storeOK()){try{await SDK().setStorage({key:'shiyi',data})}catch(e){try{SV.thumbs={};await SDK().setStorage({key:'shiyi',data:JSON.stringify(SV)})}catch(e2){}}}
-  else{try{localStorage.setItem('shiyi_v1',data)}catch(e){}}
-  cloudPush()}
+function warnUnsaved(){if(SAVE_WARNED)return;SAVE_WARNED=true;toast('进度暂时没能保存<br>请稍后再试',2600)}
+async function writeSV(){if(SAVE_BLOCK)return false;const mode=await storeMode();if(mode==='none')return false;let data=JSON.stringify(SV);
+  if(mode==='legacy'){try{localStorage.setItem(LEGACY_KEY,data);return true}catch(e){return false}}
+  if(await containerWrite(data)){SAVE_WARNED=false;return true}
+  SV.thumbs={};data=JSON.stringify(SV);if(await containerWrite(data))return true;warnUnsaved();return false}
+async function saveNow(){await writeSV();if(!SAVE_BLOCK)cloudPush()}
 let cloudBusy=false,lastCloud=0;
 async function cloudOK(){const m=SDK();return !!(m&&typeof m.queryCloudStorage==='function'&&typeof m.addCloudStorage==='function'&&await verOK(9510))}
 async function cloudPull(){try{if(!await cloudOK())return;const r=await SDK().queryCloudStorage({collection:'save',limit:1});const it=r&&r.items&&r.items[0];
@@ -42,7 +65,7 @@ async function cloudPush(force){const now=Date.now();if(cloudBusy||(!force&&now-
     if(SV.cloudId){await m.updateCloudStorage({collection:'save',items:[{id:SV.cloudId,content}]})}
     else{const r=await m.addCloudStorage({collection:'save',items:[{content}]});const d=r&&r.data&&r.data[0];if(d&&d.status==='SUCCESS'&&d.id){SV.cloudId=d.id;saveLocalOnly()}}}}catch(e){}
   cloudBusy=false}
-async function saveLocalOnly(){const data=JSON.stringify(SV);if(await storeOK()){try{await SDK().setStorage({key:'shiyi',data})}catch(e){}}else{try{localStorage.setItem('shiyi_v1',data)}catch(e){}}}
+async function saveLocalOnly(){await writeSV()}
 
 // ================= 纹理 =================
 function paperTex(){const c=mk(256,256),x=c.getContext('2d');x.fillStyle='#efe6d3';x.fillRect(0,0,256,256);const d=x.getImageData(0,0,256,256),p=d.data;

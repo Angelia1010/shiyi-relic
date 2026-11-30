@@ -50,6 +50,7 @@ URL 加 `#debug` 可使用 `DBG` 调试钩子（如 `DBG.money(20000)`、`DBG.re
 ```bash
 mkdir -p out
 python3 tests/play21.py 'http://127.0.0.1:8774/index.html#debug'   # 2.1 新玩法
+python3 tests/storage.py 'http://127.0.0.1:8774/index.html'           # 存档合规（模拟容器 SDK）
 python3 tests/play4.py 'http://127.0.0.1:8774/index.html#debug'   # 经济系统流程
 python3 tests/play.py  'http://127.0.0.1:8774/index.html#debug'   # 跨品类修复
 ```
