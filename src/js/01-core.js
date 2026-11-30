@@ -18,6 +18,16 @@ function toast(t,ms){const d=document.createElement('div');d.className='toast';d
 // ================= 存档 =================
 let SV={name:'',done:{},mute:false,thumbs:{},daily:{},streak:{n:0,last:''},vault:[]};
 const SDK=()=>window.xhs&&window.xhs.miniTool;
+// 各平台接口的最低客户端版本（官方能力清单 §3.2）；调用前统一核对版本与方法
+const API_MIN={vibrateShort:9500,vibrateLong:9500,share:9530,interactionOpenApi:9490,getWindowInfo:9490,setKeepScreenOn:9550,submitScore:9510,getRankList:9510,getMyRank:9510};
+async function apiOK(name){const m=SDK();if(!m||typeof m[name]!=='function')return false;return API_MIN[name]?await verOK(API_MIN[name]):true}
+async function vib(t){if(!await apiOK('vibrateShort'))return;try{await SDK().vibrateShort({type:t})}catch(e){}}
+async function vibLong(){if(!await apiOK('vibrateLong'))return;try{await SDK().vibrateLong()}catch(e){}}
+let KEEP_ON=false;async function keepScreen(on){if(on===KEEP_ON)return;KEEP_ON=on;if(!await apiOK('setKeepScreenOn'))return;try{await SDK().setKeepScreenOn({keepScreenOn:!!on})}catch(e){}}
+// 顶部胶囊 / 按钮避让（§3.11）：内容从安全区和胶囊下方开始
+async function avoidTopButtons(){if(!await apiOK('getWindowInfo'))return;try{const w=await SDK().getWindowInfo();if(!w)return;const mb=w.menuButtons||{};
+  const rects=mb.capsule?[mb.capsule]:[mb.back,mb.me,mb.share].filter(Boolean);let top=(w.safeArea&&w.safeArea.top)||0;rects.forEach(r=>{if(r&&r.bottom>top)top=r.bottom});
+  if(top>0)document.documentElement.style.setProperty('--top-inset',(top+6)+'px')}catch(e){}}
 // ---- 客户端版本（按官方能力清单 §3.6：逐级判空、校验格式；取不到即为“版本未知”） ----
 let BUILD=null,BUILD_DONE=false;
 function readBV(lo){const e=lo&&lo.miniToolEnv;const v=e&&e.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null}
@@ -61,7 +71,7 @@ async function cloudOK(){const m=SDK();return !!(m&&typeof m.queryCloudStorage==
 async function cloudPull(){try{if(!await cloudOK())return;const r=await SDK().queryCloudStorage({collection:'save',limit:1});const it=r&&r.items&&r.items[0];
   if(it&&it.content&&it.content.sv){const o=JSON.parse(it.content.sv);if(o&&typeof o==='object'){SV=Object.assign(SV,o);SV.cloudId=it.id}}}catch(e){}}
 async function cloudPush(force){const now=Date.now();if(cloudBusy||(!force&&now-lastCloud<60000))return;cloudBusy=true;
-  try{if(await cloudOK()){lastCloud=now;const sv=Object.assign({},SV);delete sv.thumbs;delete sv.cloudId;const content={sv:JSON.stringify(sv)};const m=SDK();
+  try{if(await cloudOK()){lastCloud=now;const sv=Object.assign({},SV);delete sv.thumbs;delete sv.cloudId;if(sv.shop){sv.shop=Object.assign({},sv.shop);delete sv.shop.lots}const content={sv:JSON.stringify(sv)};const m=SDK();
     if(SV.cloudId){await m.updateCloudStorage({collection:'save',items:[{id:SV.cloudId,content}]})}
     else{const r=await m.addCloudStorage({collection:'save',items:[{content}]});const d=r&&r.data&&r.data[0];if(d&&d.status==='SUCCESS'&&d.id){SV.cloudId=d.id;saveLocalOnly()}}}}catch(e){}
   cloudBusy=false}
@@ -331,14 +341,14 @@ function fracture(lv,A){
 }
 
 // ================= 屏幕切换 =================
-function go(fromEl,toEl,cb){const ink=$('ink');ink.classList.add('on');setTimeout(()=>{fromEl&&fromEl.classList.add('hidden');toEl&&toEl.classList.remove('hidden');window.scrollTo(0,0);cb&&cb();setTimeout(()=>ink.classList.remove('on'),60)},470)}
+function go(fromEl,toEl,cb){keepScreen(!!(toEl&&toEl.id==='sGame'));const ink=$('ink');ink.classList.add('on');setTimeout(()=>{fromEl&&fromEl.classList.add('hidden');toEl&&toEl.classList.remove('hidden');window.scrollTo(0,0);cb&&cb();setTimeout(()=>ink.classList.remove('on'),60)},470)}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.add('hidden'));
 
 // ================= 标题 =================
 function titleDeco(){[$('titleDeco1'),$('titleDeco2')].forEach(c=>{const w=Math.min(480,window.innerWidth)*DPR,h=Math.round(w*.26);c.width=w;c.height=h;c.style.height=h/DPR+'px';const g=c.getContext('2d');
   g.globalAlpha=.85;const P=(u,ww)=>[u,h*.08+ww];chanzhi(g,P,w,h*.62);bandLine(g,(u,ww)=>[u,h*.04+ww],w,0,1.2*DPR);bandLine(g,(u,ww)=>[u,h*.76+ww],w,0,1*DPR)})}
 function titleSeal(){const c=$('tSeal'),g=c.getContext('2d');g.clearRect(0,0,120,120);drawSeal(g,60,60,96,'修复','bai',-.05)}
-titleDeco();titleSeal();(async()=>{await loadSV();document.querySelectorAll('#btnMute1,#btnMute2').forEach(b=>{b.textContent=SV.mute?'✕':'♪';b.style.opacity=SV.mute?.5:1});$('inName').value=SV.name||'';await readSnapshot()})();
+titleDeco();titleSeal();avoidTopButtons();(async()=>{await loadSV();document.querySelectorAll('#btnMute1,#btnMute2').forEach(b=>{b.textContent=SV.mute?'✕':'♪';b.style.opacity=SV.mute?.5:1});$('inName').value=SV.name||'';await readSnapshot()})();
 $('btnEnter').onclick=()=>{SV.name=$('inName').value.trim();save();ac();phrase([5,6,8,9,10],.22);go($('sTitle'),$('sShelf'),()=>{renderShelf();if(PENDING_CH){const c=PENDING_CH;PENDING_CH=null;setTimeout(()=>openChallenge(c),400)}})};
 
 // ================= 多宝阁 =================
@@ -690,8 +700,7 @@ function dailyParams(key){const h=hashStr('shiyi'+key);const wd=new Date(key+'T0
 const DIFFN=['易','中','难'],STARS=['★☆☆','★★☆','★★★'];
 
 // ---------- 平台 SDK ----------
-function vib(t){const m=SDK();if(m&&typeof m.vibrateShort==='function'){try{const p=m.vibrateShort({type:t});if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
-async function sdkCall(name,opts,quiet){const m=SDK();if(!m||typeof m[name]!=='function'){if(!quiet)toast('请在小红书 App 中使用这个功能');return null}return await m[name](opts)}
+async function sdkCall(name,opts,quiet){if(!await apiOK(name)){if(!quiet)toast('请在最新版小红书 App 中使用这个功能');return null}return await SDK()[name](opts)}
 async function toTemp(dataURL){const r=await sdkCall('writeTempFile',{data:dataURL});return r&&r.filePath}
 let PENDING_CH=null;
 function findSnap(o,d){if(!o||d>5)return null;if(typeof o==='string'){if(o.indexOf('"k"')>=0){try{const j=JSON.parse(o);if(j&&j.k)return j}catch(e){}}return null}
@@ -721,7 +730,7 @@ function fmtSec(s){s=Math.max(0,s|0);return Math.floor(s/60)+'分'+String(s%60).
 const RANKC={};let rankPeriod='day';
 const encScore=(total,secs)=>total*1000+(999-Math.min(999,Math.max(0,secs|0)));
 const decScore=s=>{s=Math.round(s);return{total:Math.floor(s/1000),secs:999-(s%1000)}};
-async function rankCall(name,opts){const m=SDK();if(!m||typeof m[name]!=='function')throw{errCode:-1};
+async function rankCall(name,opts){if(!await apiOK(name))throw{errCode:-1};const m=SDK();
   for(let i=0;i<4;i++){try{return await m[name](opts)}catch(e){if(e&&e.errCode===2002){await new Promise(r=>setTimeout(r,500*Math.pow(2,i)));continue}throw e}}throw{errCode:2002}}
 async function myRankText(period){try{const r=await rankCall('getMyRank',{board:1,period});if(!r)return'';if(r.status==='EXACT')return'今日第 '+r.rank+' 名';if(r.status==='OVER_LIMIT')return'今日 500 名外';return''}catch(e){return''}}
 async function submitDaily(total,secs){try{await rankCall('submitScore',{board:1,score:encScore(total,secs)});Object.keys(RANKC).forEach(k=>delete RANKC[k]);return true}catch(e){return false}}
@@ -773,7 +782,7 @@ $('bkGo').addEventListener('click',()=>{
   const bg=()=>{g.fillStyle=g.createPattern(FELT,'repeat');g.fillRect(0,0,w,h)};
   const t0=performance.now();ac();
   (function fall(t){const q=clamp((t-t0)/550);bg();const y=lerp(-A.ah,(h-A.ah)/2,q*q);g.drawImage(A.c,(w-A.aw)/2,y);if(q<1)requestAnimationFrame(fall);else shatter()})(t0);
-  function shatter(){thud();ding();ding(.05);vib('heavy');const m=SDK();if(m&&typeof m.vibrateLong==='function'){try{m.vibrateLong().catch(()=>{})}catch(e){}}
+  function shatter(){thud();ding();ding(.05);vib('heavy');vibLong();
     setTimeout(()=>{setLook(lv);const F=fracture(lv,A);setLook(null);const r=mulberry32(p.seed);
       const out=mk(w,h),o=out.getContext('2d');o.fillStyle=o.createPattern(FELT,'repeat');o.fillRect(0,0,w,h);const ox=(w-A.aw)/2,oy=(h-A.ah)/2;
       F.shards.forEach(s=>{o.save();o.translate(ox+s.cx+(s.cx-A.aw/2)*.18+(r()-.5)*A.aw*.08,oy+s.cy+(s.cy-A.ah/2)*.12+(r()-.5)*A.aw*.06);o.rotate((r()-.5)*.6);
@@ -826,7 +835,6 @@ $('fChallenge').addEventListener('click',async()=>{const f=FIN;if(!f.lv.params){
   await sdkCall('interactionOpenApi',{payload:{action:'post_comment',content:`我把这只${f.lv.name}修到了 ${f.total} 分「${f.seal}」，同一堆碎片，你能超过我吗？点我的评论直接开修，挑战码 ${code}`,
     media_bean:[{media_type:'image',cover_image_url:path}],miniToolSnapshotInfo:JSON.stringify({k:'ch',c:code,s:f.total,n:f.lv.name})},saveToAlbum:false})}catch(e){toast('没能打开评论区，稍后再试')}});
 $('fAlbum').addEventListener('click',async()=>{try{const path=await toTemp(reportCanvas().toDataURL('image/jpeg',.92));if(!path)return;await sdkCall('saveImageToPhotosAlbum',{filePath:path});toast('已存到相册')}catch(e){toast('保存失败，可能没有相册权限')}});
-$('fFollow').addEventListener('click',async()=>{try{const r=await sdkCall('followAuthor');if(r&&r.follow_status===1){$('fFollow').textContent='已关注作者，谢谢你';}}catch(e){}});
 $('tShare').addEventListener('click',async()=>{try{await sdkCall('share',{type:'card'})}catch(e){toast('暂时无法分享')}});
 
 

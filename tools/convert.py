@@ -17,7 +17,7 @@ def convert(src,outdir):
     s=re.sub(r'(<[a-zA-Z][^<>]*?)\s+style="([^"]*)"([^<>]*>)',rep,s)
     # 合并重复 class 属性
     s=re.sub(r'class="([^"]*)"([^<>]*?)\s+class="([^"]*)"',lambda m:'class="%s %s"%s'%(m.group(1),m.group(3),m.group(2)),s)
-    css+='\n/* safe area */\nbody{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}\n'+'\n'.join(extra)
+    css+='\n/* safe area */\nbody{padding-top:env(safe-area-inset-top);padding-top:var(--top-inset,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}#sFinish{padding-top:var(--top-inset,0px)}\n'+'\n'.join(extra)
     os.makedirs(outdir,exist_ok=True)
     open(os.path.join(outdir,'index.html'),'w',encoding='utf-8').write(s)
     open(os.path.join(outdir,'style.css'),'w',encoding='utf-8').write(css)
